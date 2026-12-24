@@ -19,6 +19,7 @@ export interface GradBuddyCollege {
 }
 
 export interface GradBuddyLivePlan {
+  outcomeKind: string;
   schoolName: string;
   state: string;
   major: string;

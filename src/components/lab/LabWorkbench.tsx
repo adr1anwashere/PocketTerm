@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ExternalLink, Loader2, Sparkles } from "lucide-react";
+import { ChevronDown, ExternalLink, Loader2, Sparkles } from "lucide-react";
 import {
   calculateFourYearDebtAvoided,
   convertFromUsd,
@@ -300,51 +300,72 @@ export function LabWorkbench() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[13px]">
-            <select
-              aria-label="State"
-              value={gbState}
-              onChange={(e) => setGbState(e.target.value)}
-              className="w-input sm:col-span-2 px-3 py-2 font-medium"
-            >
-              {US_STATES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="College"
-              value={gbCollegeId}
-              disabled={gbCollegesLoading || gbColleges.length === 0}
-              onChange={(e) => setGbCollegeId(e.target.value)}
-              className="w-input sm:col-span-4 px-3 py-2 font-medium"
-            >
-              {gbCollegesLoading ? (
-                <option>Loading {gbState} colleges…</option>
-              ) : gbColleges.length === 0 ? (
-                <option value="174066">University of Minnesota-Twin Cities</option>
-              ) : (
-                gbColleges.map((c) => (
-                  <option key={c.unitId} value={c.unitId}>
-                    {c.name}
+            <div className="sm:col-span-2 relative flex items-center">
+              <select
+                aria-label="State"
+                value={gbState}
+                onChange={(e) => setGbState(e.target.value)}
+                className="w-input w-full appearance-none pl-3.5 pr-9 py-2 font-medium cursor-pointer"
+              >
+                {US_STATES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
                   </option>
-                ))
-              )}
-            </select>
+                ))}
+              </select>
+              <ChevronDown
+                className="h-3.5 w-3.5 absolute right-3 pointer-events-none"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
 
-            <select
-              aria-label="Major"
-              value={gbMajor}
-              onChange={(e) => setGbMajor(e.target.value)}
-              className="w-input sm:col-span-2 px-3 py-2 font-medium"
-            >
-              {COMMON_MAJORS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+            <div className="sm:col-span-4 relative flex items-center">
+              <select
+                aria-label="College"
+                value={gbCollegeId}
+                disabled={gbCollegesLoading || gbColleges.length === 0}
+                onChange={(e) => setGbCollegeId(e.target.value)}
+                className="w-input w-full appearance-none pl-3.5 pr-9 py-2 font-medium cursor-pointer truncate"
+              >
+                {gbCollegesLoading ? (
+                  <option>Loading {gbState} colleges…</option>
+                ) : gbColleges.length === 0 ? (
+                  <option value="174066">University of Minnesota-Twin Cities</option>
+                ) : (
+                  gbColleges.map((c) => (
+                    <option key={c.unitId} value={c.unitId}>
+                      {c.name}
+                    </option>
+                  ))
+                )}
+              </select>
+              <ChevronDown
+                className="h-3.5 w-3.5 absolute right-3 pointer-events-none"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
+
+            <div className="sm:col-span-2 relative flex items-center">
+              <select
+                aria-label="Major"
+                value={gbMajor}
+                onChange={(e) => setGbMajor(e.target.value)}
+                className="w-input w-full appearance-none pl-3.5 pr-9 py-2 font-medium cursor-pointer truncate"
+              >
+                {COMMON_MAJORS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="h-3.5 w-3.5 absolute right-3 pointer-events-none"
+                style={{ color: "var(--text-muted)" }}
+                aria-hidden="true"
+              />
+            </div>
 
             <div className="sm:col-span-2 relative flex items-center">
               <span
@@ -400,15 +421,26 @@ export function LabWorkbench() {
             <div
               className="p-4 border flex flex-col md:flex-row md:items-center md:justify-between gap-3"
               style={{
-                background: "var(--good-tint)",
-                borderColor: "var(--border)",
+                background:
+                  gbPlan.outcomeKind === "no-plan"
+                    ? "var(--risk-tint)"
+                    : "var(--good-tint)",
+                borderColor:
+                  gbPlan.outcomeKind === "no-plan"
+                    ? "var(--risk)"
+                    : "var(--border)",
                 borderRadius: "14px",
               }}
             >
               <div className="space-y-1">
                 <div
                   className="text-[14px] font-semibold"
-                  style={{ color: "var(--good)" }}
+                  style={{
+                    color:
+                      gbPlan.outcomeKind === "no-plan"
+                        ? "var(--risk-text)"
+                        : "var(--good)",
+                  }}
                 >
                   {gbPlan.title}
                 </div>
@@ -427,23 +459,28 @@ export function LabWorkbench() {
                       { forceWhole: true }
                     )}
                     /yr
-                  </strong>{" "}
-                  · Recommended total repay:{" "}
-                  <strong>
-                    {formatCurrency(
-                      convertFromUsd(gbPlan.totalRepayCostUsd, currency),
-                      currency,
-                      { forceWhole: true }
-                    )}
-                  </strong>{" "}
-                  vs. minimum-only{" "}
-                  <strong>
-                    {formatCurrency(
-                      convertFromUsd(gbPlan.minimumRepayCostUsd, currency),
-                      currency,
-                      { forceWhole: true }
-                    )}
                   </strong>
+                  {gbPlan.totalRepayCostUsd > 0 && (
+                    <>
+                      {" "}
+                      · Recommended total repay:{" "}
+                      <strong>
+                        {formatCurrency(
+                          convertFromUsd(gbPlan.totalRepayCostUsd, currency),
+                          currency,
+                          { forceWhole: true }
+                        )}
+                      </strong>{" "}
+                      vs. minimum-only{" "}
+                      <strong>
+                        {formatCurrency(
+                          convertFromUsd(gbPlan.minimumRepayCostUsd, currency),
+                          currency,
+                          { forceWhole: true }
+                        )}
+                      </strong>
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -456,7 +493,10 @@ export function LabWorkbench() {
                   style={{
                     background: "var(--surface)",
                     borderColor: "var(--border)",
-                    color: "var(--good)",
+                    color:
+                      gbPlan.outcomeKind === "no-plan"
+                        ? "var(--risk-text)"
+                        : "var(--good)",
                   }}
                 >
                   <span>Open on GradBuddy</span>

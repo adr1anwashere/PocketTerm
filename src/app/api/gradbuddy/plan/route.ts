@@ -147,6 +147,7 @@ export async function POST(request: NextRequest) {
     );
 
     return NextResponse.json({
+      outcomeKind: raw.outcome?.kind ?? raw.explanation?.kind ?? "plan",
       schoolName: raw.context?.college_name ?? "Selected College",
       state: raw.context?.state ?? state,
       major: raw.defaults?.salary?.major ?? major,
