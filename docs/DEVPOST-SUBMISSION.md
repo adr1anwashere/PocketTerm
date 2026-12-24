@@ -1,6 +1,8 @@
 # Cosmo Hacks 2026 — Devpost Submission Kit & Demo Video Script
 
 > **Project:** PocketTerm (`Your semester, budgeted.`)  
+> **Live App:** https://pocket-term.vercel.app/  
+> **GitHub Repo:** https://github.com/adr1anwashere/PocketTerm  
 > **Division:** **College+** *(MUST be stated at the very start of the demo video!)*  
 > **Tracks:** College+ Main Division · GradBuddy Best Overall · Best Technical Implementation  
 > **Submission Deadline:** Jan 18, 2027 @ 4:00 PM CST (**Jan 19, 2027 @ 5:00 AM GMT+7**)
@@ -74,8 +76,8 @@ AI assistance was used transparently for brainstorming product scope, analyzing 
 ### Mandatory Eligibility (Do NOT Miss)
 - [ ] Registered on Cosmo Hacks 2026 Devpost with **Division = College+** and **Country** filled out.
 - [ ] Joined the official Cosmo Hacks Discord (`https://discord.gg/Xu6UKtPYjB`).
-- [ ] Created a **public GitHub repository** and pushed the full commit history (`git remote add origin ... && git push -u origin main`).
-- [ ] Deployed live production build to **Vercel** and pasted the live URL into `README.md` and Devpost.
+- [x] Created a **public GitHub repository** and pushed the full commit history (`https://github.com/adr1anwashere/PocketTerm`).
+- [x] Deployed live production build to **Vercel** (`https://pocket-term.vercel.app/`) and added to `README.md`.
 - [ ] Recorded **2–3 minute demo video** explicitly stating **"College+"** at the very start (`0:00–0:05`).
 - [ ] Submitted on Devpost **before Jan 19, 2027 @ 5:00 AM GMT+7** (target: submit at least 12 hours early!).
 

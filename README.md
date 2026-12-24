@@ -5,7 +5,8 @@
 
 Built for **Cosmo Hacks 2026** (**College+ Division** · **GradBuddy Track** · **Theme: Tech for Student & Community Life**).
 
-> **Live Demo:** *(Add your Vercel URL here after deploying)*  
+> **Live Demo:** https://pocket-term.vercel.app/  
+> **GitHub Repository:** https://github.com/adr1anwashere/PocketTerm  
 > **Demo Video:** *(Add your 2–3 minute demo video URL here — remember to state "College+" at 0:00)*
 
 ---
