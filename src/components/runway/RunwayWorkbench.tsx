@@ -71,6 +71,11 @@ export function RunwayWorkbench() {
 
   const meta = RUNWAY_STATUS_VISUALS[result.status];
 
+  const troughWeekNum =
+    result.weeklyBalances.findIndex((b) => b === result.minBalance) + 1;
+  const endingBalance =
+    result.weeklyBalances[result.weeklyBalances.length - 1] ?? 0;
+
   const fundMax = convertFromUsd(400, currency);
   const fundStep = Math.max(1, convertFromUsd(10, currency));
 
@@ -168,11 +173,53 @@ export function RunwayWorkbench() {
         </div>
       </section>
 
-      {/* 16-Week Area Chart */}
-      <SemesterRunwayChart result={result} currency={currency} />
+      {/* 3 Quick Semester Stats Strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="w-card p-4">
+          <div className="text-[13px] font-medium" style={{ color: "var(--text-muted)" }}>
+            Lowest semester balance
+          </div>
+          <div
+            className="font-display text-2xl font-semibold mt-1 tabular-nums"
+            style={{
+              color: result.minBalance < 0 ? "var(--risk-text)" : "var(--good)",
+            }}
+          >
+            {formatCurrency(result.minBalance, currency, { forceWhole: true })}
+          </div>
+        </div>
+        <div className="w-card p-4">
+          <div className="text-[13px] font-medium" style={{ color: "var(--text-muted)" }}>
+            Tightest week
+          </div>
+          <div className="font-display text-2xl font-semibold mt-1 tabular-nums">
+            Week {Math.max(1, troughWeekNum)}
+          </div>
+        </div>
+        <div className="w-card p-4">
+          <div className="text-[13px] font-medium" style={{ color: "var(--text-muted)" }}>
+            Projected ending balance (W16)
+          </div>
+          <div
+            className="font-display text-2xl font-semibold mt-1 tabular-nums"
+            style={{
+              color: endingBalance < 0 ? "var(--risk-text)" : "var(--text)",
+            }}
+          >
+            {formatCurrency(endingBalance, currency, { forceWhole: true })}
+          </div>
+        </div>
+      </section>
+
+      {/* 16-Week Full-Width Annotated Area Chart */}
+      <SemesterRunwayChart
+        result={result}
+        currency={currency}
+        events={semesterEvents}
+      />
 
       {/* Controls & Lumpy Event Ledger */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="w-card lg:col-span-5 p-6 space-y-5">
           <div>
             <h2 className="font-display text-base font-semibold">
@@ -212,6 +259,24 @@ export function RunwayWorkbench() {
               maxLabel="20 hrs"
               onChange={setPartTimeHoursPerWeek}
             />
+          </div>
+
+          <div
+            className="pt-4 border-t grid grid-cols-2 gap-3 text-[13px]"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <div>
+              <div style={{ color: "var(--text-muted)" }}>Starting cash</div>
+              <div className="font-semibold tabular-nums mt-0.5">
+                {formatCurrency(startingBalance, currency, { forceWhole: true })}
+              </div>
+            </div>
+            <div>
+              <div style={{ color: "var(--text-muted)" }}>Weekly living burn</div>
+              <div className="font-semibold tabular-nums mt-0.5">
+                {formatCurrency(weeklyLivingBurn, currency, { forceWhole: true })}/wk
+              </div>
+            </div>
           </div>
         </div>
 

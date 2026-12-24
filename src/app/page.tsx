@@ -1,62 +1,58 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { PocketTermLogo } from "@/components/brand/PocketTermLogo";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { ThemeCycleButton } from "@/components/layout/ThemeCycleButton";
 import { LandingHeroPreview } from "@/components/landing/LandingHeroPreview";
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Single-row Landing Navbar (no persona dropdown or currency pill on Landing) */}
+      {/* Single-row Landing Navbar matching app's single ThemeCycleButton (no duplicate CTA) */}
       <header
-        className="border-b px-5 sm:px-6 py-4"
+        className="sticky top-0 z-30 border-b px-5 sm:px-6"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
-        <div className="max-w-6xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="max-w-6xl mx-auto h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <PocketTermLogo />
-            <nav className="hidden md:flex items-center gap-1 text-[13px] font-medium">
+            <nav
+              aria-label="Primary sections"
+              className="hidden md:flex items-center gap-1 text-[13px] font-medium"
+            >
               <Link
                 href="/app"
+                aria-label="Allowance Optimizer"
                 className="rounded-full px-3 py-1.5 transition-colors hover:opacity-80 whitespace-nowrap"
                 style={{ color: "var(--text-muted)" }}
               >
-                Allowance Optimizer
+                Optimizer
               </Link>
               <Link
                 href="/app/runway"
+                aria-label="Semester Runway"
                 className="rounded-full px-3 py-1.5 transition-colors hover:opacity-80 whitespace-nowrap"
                 style={{ color: "var(--text-muted)" }}
               >
-                Semester Runway
+                Runway
               </Link>
               <Link
                 href="/app/lab"
+                aria-label="Tuition & Risk Lab"
                 className="rounded-full px-3 py-1.5 transition-colors hover:opacity-80 whitespace-nowrap"
                 style={{ color: "var(--text-muted)" }}
               >
-                Tuition &amp; Risk Lab
+                Risk Lab
               </Link>
             </nav>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <ThemeToggle />
-            <Link
-              href="/app"
-              className="rounded-full px-4 py-2 text-[13px] font-semibold transition-opacity hover:opacity-95 whitespace-nowrap"
-              style={{
-                background: "var(--good)",
-                color: "var(--surface)",
-              }}
-            >
-              Launch Workbench →
-            </Link>
+            <ThemeCycleButton />
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10 sm:py-12 space-y-9 overflow-x-hidden">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10 sm:py-12 space-y-10 overflow-x-hidden">
         {/* Split Hero (24px masked warm notebook grid applies ONLY behind this block) */}
         <section className="landing-hero grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
@@ -98,7 +94,7 @@ export default function LandingPage() {
               </Link>
               <Link
                 href="/app/lab"
-                className="rounded-full px-5 py-3 text-[14px] font-medium border transition-colors hover:opacity-90"
+                className="rounded-full px-5 py-3 text-[14px] font-medium border transition-colors hover:border-[var(--good)]"
                 style={{
                   background: "var(--surface)",
                   borderColor: "var(--border)",
@@ -160,17 +156,18 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 3-Pillar Bento Preview Strip */}
+        {/* 3-Pillar Bento Preview Strip (Unified Neutral Tag Style + 14px Copy) */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <Link
             href="/app"
-            className="w-card p-6 space-y-2.5 transition-opacity hover:opacity-95 block"
+            className="w-card p-6 space-y-2.5 transition-colors hover:border-[var(--good)] block"
           >
             <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold"
+              className="inline-flex items-center rounded-full px-3 py-1 text-[13px] font-medium border"
               style={{
-                background: "var(--good-tint)",
-                color: "var(--good)",
+                background: "var(--surface-subtle)",
+                borderColor: "var(--border)",
+                color: "var(--text-muted)",
               }}
             >
               01 · Daily Driver
@@ -179,7 +176,7 @@ export default function LandingPage() {
               Allowance Optimizer
             </h2>
             <p
-              className="text-[13px] leading-relaxed"
+              className="text-[14px] leading-relaxed"
               style={{ color: "var(--text-muted)" }}
             >
               Dynamic daily safe-to-spend, Week 1–2 overspend rebalancing, and a
@@ -189,13 +186,14 @@ export default function LandingPage() {
 
           <Link
             href="/app/runway"
-            className="w-card p-6 space-y-2.5 transition-opacity hover:opacity-95 block"
+            className="w-card p-6 space-y-2.5 transition-colors hover:border-[var(--good)] block"
           >
             <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold"
+              className="inline-flex items-center rounded-full px-3 py-1 text-[13px] font-medium border"
               style={{
-                background: "var(--caution-tint)",
-                color: "var(--caution-text)",
+                background: "var(--surface-subtle)",
+                borderColor: "var(--border)",
+                color: "var(--text-muted)",
               }}
             >
               02 · 16-Week Timeline
@@ -204,7 +202,7 @@ export default function LandingPage() {
               Semester Runway
             </h2>
             <p
-              className="text-[13px] leading-relaxed"
+              className="text-[14px] leading-relaxed"
               style={{ color: "var(--text-muted)" }}
             >
               Map lumpy aid drops against tuition &amp; book spikes. Spot
@@ -214,13 +212,14 @@ export default function LandingPage() {
 
           <Link
             href="/app/lab"
-            className="w-card p-6 space-y-2.5 transition-opacity hover:opacity-95 block"
+            className="w-card p-6 space-y-2.5 transition-colors hover:border-[var(--good)] block"
           >
             <span
-              className="inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold"
+              className="inline-flex items-center rounded-full px-3 py-1 text-[13px] font-medium border"
               style={{
                 background: "var(--surface-subtle)",
-                color: "var(--text)",
+                borderColor: "var(--border)",
+                color: "var(--text-muted)",
               }}
             >
               03 · GradBuddy Ready
@@ -229,13 +228,80 @@ export default function LandingPage() {
               Tuition &amp; Risk Lab
             </h2>
             <p
-              className="text-[13px] leading-relaxed"
+              className="text-[14px] leading-relaxed"
               style={{ color: "var(--text-muted)" }}
             >
               Compare grants vs. loans and run 1,000 seeded Monte Carlo shock
               simulations in under 50ms.
             </p>
           </Link>
+        </section>
+
+        {/* How PocketTerm Works — 3-Step Strip (Rewards Scrolling, Zero Dead Void) */}
+        <section className="w-card p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div
+                className="text-[13px] font-medium"
+                style={{ color: "var(--good)" }}
+              >
+                How it works
+              </div>
+              <h2 className="font-display text-2xl font-semibold mt-0.5">
+                Three calm steps from allowance to graduation
+              </h2>
+            </div>
+            <span className="text-[13px]" style={{ color: "var(--text-muted)" }}>
+              100% deterministic TypeScript · Local-first privacy
+            </span>
+          </div>
+
+          <div
+            className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t"
+            style={{ borderColor: "var(--border)" }}
+          >
+            <div className="space-y-2">
+              <div className="font-display text-lg font-semibold">
+                1. Dial in your real month
+              </div>
+              <p
+                className="text-[14px] leading-relaxed"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Enter your allowance, part-time pay, and fixed bills in USD,
+                SGD, EUR, or IDR. PocketTerm computes your true daily room and
+                auto-rebalances if Weeks 1–2 run hot.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="font-display text-lg font-semibold">
+                2. Spot crunch weeks early
+              </div>
+              <p
+                className="text-[14px] leading-relaxed"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Map tuition installments, textbook spikes, and scholarship drops
+                across all 16 weeks—then apply the exact monthly sinking fund
+                that clears every deficit.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="font-display text-lg font-semibold">
+                3. Stress-test tuition &amp; shocks
+              </div>
+              <p
+                className="text-[14px] leading-relaxed"
+                style={{ color: "var(--text-muted)" }}
+              >
+                See how small monthly savings cut 4-year loan debt and run 1,000
+                Monte Carlo simulations against real emergencies like a broken
+                laptop or clinic bill.
+              </p>
+            </div>
+          </div>
         </section>
       </main>
 

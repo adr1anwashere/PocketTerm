@@ -22,11 +22,12 @@ import { BurnPaceChart } from "@/components/optimizer/BurnPaceChart";
 import { BuySimulator } from "@/components/optimizer/BuySimulator";
 import { MathExplainer } from "@/components/shared/MathExplainer";
 
+// Cohesive tonal palette (zero warning-amber on non-warning allocation bars)
 const ALLOCATION_COLORS = [
   "var(--good)",
+  "color-mix(in srgb, var(--good) 58%, var(--border))",
   "var(--text-muted)",
-  "var(--caution)",
-  "var(--good)",
+  "color-mix(in srgb, var(--good) 78%, var(--text-muted))",
 ];
 
 export function OptimizerWorkbench() {
@@ -191,7 +192,7 @@ export function OptimizerWorkbench() {
       </section>
 
       {/* 2-Column Interactive Workbench */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Controls (5 cols) */}
         <div className="lg:col-span-5 space-y-5">
           <div className="w-card p-6 space-y-5">
@@ -199,114 +200,157 @@ export function OptimizerWorkbench() {
               <h2 className="font-display text-base font-semibold">
                 Your monthly numbers
               </h2>
-              <span
-                className="text-[13px] tabular-nums"
-                style={{ color: "var(--text-muted)" }}
+              {/* Compact Day Stepper moved out of main slider stack */}
+              <div
+                className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 border text-[13px] tabular-nums"
+                style={{
+                  background: "var(--surface-subtle)",
+                  borderColor: "var(--border)",
+                }}
               >
-                Day {monthlyProfile.currentDayOfMonth} /{" "}
-                {monthlyProfile.daysInMonth}
-              </span>
+                <button
+                  type="button"
+                  aria-label="Previous day"
+                  onClick={() =>
+                    updateMonthlyProfile((prev) => ({
+                      ...prev,
+                      currentDayOfMonth: Math.max(1, prev.currentDayOfMonth - 1),
+                    }))
+                  }
+                  className="px-1.5 font-semibold hover:opacity-75"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  −
+                </button>
+                <span className="font-medium">
+                  Day {monthlyProfile.currentDayOfMonth}/
+                  {monthlyProfile.daysInMonth}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next day"
+                  onClick={() =>
+                    updateMonthlyProfile((prev) => ({
+                      ...prev,
+                      currentDayOfMonth: Math.min(
+                        prev.daysInMonth - 1,
+                        prev.currentDayOfMonth + 1
+                      ),
+                    }))
+                  }
+                  className="px-1.5 font-semibold hover:opacity-75"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  +
+                </button>
+              </div>
             </div>
 
             <div className="space-y-4">
-              <WarmSlider
-                id="opt-allowance"
-                label="Monthly Allowance + Part-Time"
-                value={result.totalIncome}
-                min={allowMin}
-                max={allowMax}
-                step={Math.max(1, allowStep)}
-                valueLabel={formatCurrency(result.totalIncome, currency, {
-                  forceWhole: true,
-                })}
-                minLabel={formatCurrency(allowMin, currency, {
-                  forceWhole: true,
-                })}
-                maxLabel={formatCurrency(allowMax, currency, {
-                  forceWhole: true,
-                })}
-                onChange={(nextTotal) =>
-                  updateMonthlyProfile((prev) => ({
-                    ...prev,
-                    monthlyAllowance: Math.max(
-                      0,
-                      nextTotal - prev.partTimeMonthlyIncome
-                    ),
-                  }))
-                }
-              />
+              <div className="space-y-1">
+                <div
+                  className="text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Money in
+                </div>
+                <WarmSlider
+                  id="opt-allowance"
+                  label="Monthly Allowance + Part-Time"
+                  value={result.totalIncome}
+                  min={allowMin}
+                  max={allowMax}
+                  step={Math.max(1, allowStep)}
+                  valueLabel={formatCurrency(result.totalIncome, currency, {
+                    forceWhole: true,
+                  })}
+                  minLabel={formatCurrency(allowMin, currency, {
+                    forceWhole: true,
+                  })}
+                  maxLabel={formatCurrency(allowMax, currency, {
+                    forceWhole: true,
+                  })}
+                  onChange={(nextTotal) =>
+                    updateMonthlyProfile((prev) => ({
+                      ...prev,
+                      monthlyAllowance: Math.max(
+                        0,
+                        nextTotal - prev.partTimeMonthlyIncome
+                      ),
+                    }))
+                  }
+                />
+              </div>
 
-              <WarmSlider
-                id="opt-spent"
-                label="Spent So Far (Weeks 1–2)"
-                value={monthlyProfile.spentSoFar}
-                min={spentMin}
-                max={spentMax}
-                step={Math.max(1, spentStep)}
-                valueLabel={formatCurrency(
-                  monthlyProfile.spentSoFar,
-                  currency,
-                  { forceWhole: true }
-                )}
-                minLabel={formatCurrency(spentMin, currency, {
-                  forceWhole: true,
-                })}
-                maxLabel={formatCurrency(spentMax, currency, {
-                  forceWhole: true,
-                })}
-                onChange={(spentSoFar) =>
-                  updateMonthlyProfile((prev) => ({ ...prev, spentSoFar }))
-                }
-              />
+              <div className="space-y-1">
+                <div
+                  className="text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Spent
+                </div>
+                <WarmSlider
+                  id="opt-spent"
+                  label="Spent So Far (Weeks 1–2)"
+                  value={monthlyProfile.spentSoFar}
+                  min={spentMin}
+                  max={spentMax}
+                  step={Math.max(1, spentStep)}
+                  valueLabel={formatCurrency(
+                    monthlyProfile.spentSoFar,
+                    currency,
+                    { forceWhole: true }
+                  )}
+                  minLabel={formatCurrency(spentMin, currency, {
+                    forceWhole: true,
+                  })}
+                  maxLabel={formatCurrency(spentMax, currency, {
+                    forceWhole: true,
+                  })}
+                  onChange={(spentSoFar) =>
+                    updateMonthlyProfile((prev) => ({ ...prev, spentSoFar }))
+                  }
+                />
+              </div>
 
-              <WarmSlider
-                id="opt-spike"
-                label="Upcoming Spike (Textbooks / Fees)"
-                value={totalSpike}
-                min={spikeMin}
-                max={spikeMax}
-                step={Math.max(1, spikeStep)}
-                valueLabel={formatCurrency(totalSpike, currency, {
-                  forceWhole: true,
-                })}
-                minLabel={formatCurrency(spikeMin, currency, {
-                  forceWhole: true,
-                })}
-                maxLabel={formatCurrency(spikeMax, currency, {
-                  forceWhole: true,
-                })}
-                onChange={(nextSpike) =>
-                  updateMonthlyProfile((prev) => ({
-                    ...prev,
-                    upcomingSpikes: [
-                      {
-                        id: "spike-main",
-                        name: "Upcoming Academic Spike",
-                        amount: nextSpike,
-                        week: 3,
-                      },
-                    ],
-                  }))
-                }
-              />
-
-              <WarmSlider
-                id="opt-day"
-                label="Current Day of Month"
-                value={monthlyProfile.currentDayOfMonth}
-                min={1}
-                max={monthlyProfile.daysInMonth - 1}
-                step={1}
-                valueLabel={`Day ${monthlyProfile.currentDayOfMonth}`}
-                minLabel="Day 1"
-                maxLabel={`Day ${monthlyProfile.daysInMonth - 1}`}
-                onChange={(day) =>
-                  updateMonthlyProfile((prev) => ({
-                    ...prev,
-                    currentDayOfMonth: day,
-                  }))
-                }
-              />
+              <div className="space-y-1">
+                <div
+                  className="text-[11px] font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Coming up
+                </div>
+                <WarmSlider
+                  id="opt-spike"
+                  label="Upcoming Spike (Textbooks / Fees)"
+                  value={totalSpike}
+                  min={spikeMin}
+                  max={spikeMax}
+                  step={Math.max(1, spikeStep)}
+                  valueLabel={formatCurrency(totalSpike, currency, {
+                    forceWhole: true,
+                  })}
+                  minLabel={formatCurrency(spikeMin, currency, {
+                    forceWhole: true,
+                  })}
+                  maxLabel={formatCurrency(spikeMax, currency, {
+                    forceWhole: true,
+                  })}
+                  onChange={(nextSpike) =>
+                    updateMonthlyProfile((prev) => ({
+                      ...prev,
+                      upcomingSpikes: [
+                        {
+                          id: "spike-main",
+                          name: "Upcoming Academic Spike",
+                          amount: nextSpike,
+                          week: 3,
+                        },
+                      ],
+                    }))
+                  }
+                />
+              </div>
             </div>
 
             {/* Collapsible Priority Weight Controls */}

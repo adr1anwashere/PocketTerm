@@ -355,10 +355,10 @@ export function LabWorkbench() {
                   style={{
                     borderRadius: "16px",
                     background: sh.active
-                      ? "var(--caution-tint)"
+                      ? "var(--surface-subtle)"
                       : "var(--bg)",
                     borderColor: sh.active
-                      ? "var(--caution)"
+                      ? "var(--text-muted)"
                       : "var(--border)",
                   }}
                 >
@@ -375,9 +375,11 @@ export function LabWorkbench() {
                   <span
                     className="rounded-full px-2.5 py-1 text-[12px] font-semibold shrink-0"
                     style={{
-                      background: "var(--surface)",
+                      background: sh.active
+                        ? "var(--text)"
+                        : "var(--surface)",
                       color: sh.active
-                        ? "var(--caution-text)"
+                        ? "var(--surface)"
                         : "var(--text-muted)",
                     }}
                   >
