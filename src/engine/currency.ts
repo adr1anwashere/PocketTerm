@@ -84,50 +84,91 @@ export interface SliderBounds {
   spentStep: number;
   spikeMax: number;
   spikeStep: number;
+  sinkingMax: number;
+  sinkingStep: number;
+  tuitionSaveMax: number;
+  tuitionSaveStep: number;
 }
 
 /**
- * Realistic local-currency slider bounds so no persona's default value
- * ever clamps to a slider minimum (e.g., Jakarta student IDR 4.5M income).
+ * Currency-aware slider bounds & round step sizes (~50.000 IDR, ~10 USD/SGD/EUR).
+ * Every slider starts at 0 so defaults sit comfortably inside the range with room
+ * to drag both down and up.
  */
 export const SLIDER_BOUNDS: Record<CurrencyCode, SliderBounds> = {
   USD: {
-    allowanceMin: 250,
+    allowanceMin: 0,
     allowanceMax: 1800,
-    allowanceStep: 25,
+    allowanceStep: 10,
     spentMax: 900,
     spentStep: 10,
     spikeMax: 400,
     spikeStep: 10,
+    sinkingMax: 400,
+    sinkingStep: 10,
+    tuitionSaveMax: 300,
+    tuitionSaveStep: 10,
   },
   SGD: {
-    allowanceMin: 400,
-    allowanceMax: 2500,
-    allowanceStep: 25,
-    spentMax: 1200,
-    spentStep: 15,
-    spikeMax: 550,
-    spikeStep: 15,
+    allowanceMin: 0,
+    allowanceMax: 3400,
+    allowanceStep: 10,
+    spentMax: 1400,
+    spentStep: 10,
+    spikeMax: 600,
+    spikeStep: 10,
+    sinkingMax: 600,
+    sinkingStep: 10,
+    tuitionSaveMax: 400,
+    tuitionSaveStep: 10,
   },
   EUR: {
-    allowanceMin: 250,
+    allowanceMin: 0,
     allowanceMax: 1800,
-    allowanceStep: 25,
+    allowanceStep: 10,
     spentMax: 900,
     spentStep: 10,
     spikeMax: 400,
     spikeStep: 10,
+    sinkingMax: 400,
+    sinkingStep: 10,
+    tuitionSaveMax: 300,
+    tuitionSaveStep: 10,
   },
   IDR: {
-    allowanceMin: 1500000,
-    allowanceMax: 12000000,
-    allowanceStep: 100000,
-    spentMax: 6000000,
+    allowanceMin: 0,
+    allowanceMax: 9000000,
+    allowanceStep: 50000,
+    spentMax: 4500000,
     spentStep: 50000,
-    spikeMax: 3000000,
+    spikeMax: 2000000,
     spikeStep: 50000,
+    sinkingMax: 4000000,
+    sinkingStep: 50000,
+    tuitionSaveMax: 3000000,
+    tuitionSaveStep: 50000,
   },
 };
+
+/**
+ * Format a numeric value for hybrid slider display:
+ * - IDR: no decimals, "." thousands separator (e.g., "Rp 4.500.000")
+ * - USD/SGD/EUR: 2 decimals ONLY when the value has cents, otherwise whole (e.g., "$850" or "$850.50")
+ */
+export function formatSliderCurrency(
+  amount: number,
+  currency: CurrencyCode
+): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const meta = CURRENCY_CONFIG[currency];
+  const hasCents = currency !== "IDR" && Math.abs(safe - Math.round(safe)) > 0.001;
+  return new Intl.NumberFormat(meta.locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0,
+  }).format(safe);
+}
 
 /**
  * Format an amount already denominated in `currency`.

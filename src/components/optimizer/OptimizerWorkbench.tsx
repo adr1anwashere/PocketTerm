@@ -4,6 +4,7 @@ import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import {
+  convertPersonaCurrency,
   formatCurrency,
   optimizeMonthlyAllowance,
   SLIDER_BOUNDS,
@@ -18,6 +19,7 @@ import {
   StatusPill,
 } from "@/components/shared/StatusBadge";
 import { WarmSlider } from "@/components/shared/WarmSlider";
+import { DayStepper } from "@/components/optimizer/DayStepper";
 import { BurnPaceChart } from "@/components/optimizer/BurnPaceChart";
 import { BuySimulator } from "@/components/optimizer/BuySimulator";
 import { MathExplainer } from "@/components/shared/MathExplainer";
@@ -78,6 +80,31 @@ export function OptimizerWorkbench() {
     (sum, s) => sum + s.amount,
     0
   );
+
+  // Profile baseline in active currency for "+X vs. default" delta readouts
+  const baseline = React.useMemo(
+    () =>
+      convertPersonaCurrency(STUDENT_PERSONAS[state.personaId], currency)
+        .monthlyProfile,
+    [state.personaId, currency]
+  );
+  const baselineIncome =
+    baseline.monthlyAllowance + baseline.partTimeMonthlyIncome;
+  const baselineSpent = baseline.spentSoFar;
+  const baselineSpike = baseline.upcomingSpikes.reduce(
+    (sum, s) => sum + s.amount,
+    0
+  );
+
+  // Dynamic "Spent so far" label synced with currentDayOfMonth
+  const spentLabel =
+    monthlyProfile.currentDayOfMonth <= 7
+      ? "Spent so far (Week 1)"
+      : monthlyProfile.currentDayOfMonth <= 14
+        ? "Spent so far (Weeks 1–2)"
+        : monthlyProfile.currentDayOfMonth <= 21
+          ? "Spent so far (Weeks 1–3)"
+          : "Spent so far this month";
 
   return (
     <div className="space-y-6">
@@ -200,50 +227,13 @@ export function OptimizerWorkbench() {
               <h2 className="font-display text-base font-semibold">
                 Your monthly numbers
               </h2>
-              {/* Compact Day Stepper moved out of main slider stack */}
-              <div
-                className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 border text-[13px] tabular-nums"
-                style={{
-                  background: "var(--surface-subtle)",
-                  borderColor: "var(--border)",
-                }}
+              <span
+                className="text-[13px] font-medium tabular-nums"
+                style={{ color: "var(--text-muted)" }}
               >
-                <button
-                  type="button"
-                  aria-label="Previous day"
-                  onClick={() =>
-                    updateMonthlyProfile((prev) => ({
-                      ...prev,
-                      currentDayOfMonth: Math.max(1, prev.currentDayOfMonth - 1),
-                    }))
-                  }
-                  className="px-1.5 font-semibold hover:opacity-75"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  −
-                </button>
-                <span className="font-medium">
-                  Day {monthlyProfile.currentDayOfMonth}/
-                  {monthlyProfile.daysInMonth}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Next day"
-                  onClick={() =>
-                    updateMonthlyProfile((prev) => ({
-                      ...prev,
-                      currentDayOfMonth: Math.min(
-                        prev.daysInMonth - 1,
-                        prev.currentDayOfMonth + 1
-                      ),
-                    }))
-                  }
-                  className="px-1.5 font-semibold hover:opacity-75"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  +
-                </button>
-              </div>
+                Day {monthlyProfile.currentDayOfMonth} /{" "}
+                {monthlyProfile.daysInMonth}
+              </span>
             </div>
 
             <div className="space-y-4">
@@ -260,10 +250,10 @@ export function OptimizerWorkbench() {
                   value={result.totalIncome}
                   min={allowMin}
                   max={allowMax}
-                  step={Math.max(1, allowStep)}
-                  valueLabel={formatCurrency(result.totalIncome, currency, {
-                    forceWhole: true,
-                  })}
+                  step={allowStep}
+                  currency={currency}
+                  tone="income"
+                  baselineValue={baselineIncome}
                   minLabel={formatCurrency(allowMin, currency, {
                     forceWhole: true,
                   })}
@@ -291,16 +281,14 @@ export function OptimizerWorkbench() {
                 </div>
                 <WarmSlider
                   id="opt-spent"
-                  label="Spent So Far (Weeks 1–2)"
+                  label={spentLabel}
                   value={monthlyProfile.spentSoFar}
                   min={spentMin}
                   max={spentMax}
-                  step={Math.max(1, spentStep)}
-                  valueLabel={formatCurrency(
-                    monthlyProfile.spentSoFar,
-                    currency,
-                    { forceWhole: true }
-                  )}
+                  step={spentStep}
+                  currency={currency}
+                  tone="spending"
+                  baselineValue={baselineSpent}
                   minLabel={formatCurrency(spentMin, currency, {
                     forceWhole: true,
                   })}
@@ -326,10 +314,10 @@ export function OptimizerWorkbench() {
                   value={totalSpike}
                   min={spikeMin}
                   max={spikeMax}
-                  step={Math.max(1, spikeStep)}
-                  valueLabel={formatCurrency(totalSpike, currency, {
-                    forceWhole: true,
-                  })}
+                  step={spikeStep}
+                  currency={currency}
+                  tone="upcoming"
+                  baselineValue={baselineSpike}
                   minLabel={formatCurrency(spikeMin, currency, {
                     forceWhole: true,
                   })}
@@ -351,6 +339,29 @@ export function OptimizerWorkbench() {
                   }
                 />
               </div>
+            </div>
+
+            {/* Simulate section: compact editable Day Stepper */}
+            <div
+              className="pt-4 border-t space-y-2"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <div
+                className="text-[11px] font-semibold uppercase tracking-wider"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Simulate
+              </div>
+              <DayStepper
+                day={monthlyProfile.currentDayOfMonth}
+                daysInMonth={monthlyProfile.daysInMonth}
+                onChange={(nextDay) =>
+                  updateMonthlyProfile((prev) => ({
+                    ...prev,
+                    currentDayOfMonth: nextDay,
+                  }))
+                }
+              />
             </div>
 
             {/* Collapsible Priority Weight Controls */}

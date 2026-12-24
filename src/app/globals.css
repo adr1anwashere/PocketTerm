@@ -174,15 +174,27 @@
   }
 }
 
-/* Warm Finance Custom Range Sliders */
+/* Warm Finance Custom Range Sliders (44px touch target, thumb-only focus ring) */
 input[type="range"].w-slider {
   -webkit-appearance: none;
   appearance: none;
+  height: 44px;
+  margin: -14px 0;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].w-slider::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: 9999px;
-  outline: none;
-  background: var(--border);
-  cursor: pointer;
+  background: var(--slider-track-bg, var(--border));
+}
+
+input[type="range"].w-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--slider-track-bg, var(--border));
 }
 
 input[type="range"].w-slider::-webkit-slider-thumb {
@@ -190,16 +202,21 @@ input[type="range"].w-slider::-webkit-slider-thumb {
   appearance: none;
   width: 20px;
   height: 20px;
+  margin-top: -6px;
   border-radius: 9999px;
   background: var(--surface);
-  border: 3px solid var(--good);
+  border: 3px solid var(--slider-accent, var(--good));
   box-shadow: var(--thumb-shadow);
   cursor: pointer;
-  transition: transform 0.12s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 input[type="range"].w-slider::-webkit-slider-thumb:hover {
   transform: scale(1.08);
+}
+
+input[type="range"].w-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--good), var(--thumb-shadow);
 }
 
 input[type="range"].w-slider::-moz-range-thumb {
@@ -207,14 +224,36 @@ input[type="range"].w-slider::-moz-range-thumb {
   height: 20px;
   border-radius: 9999px;
   background: var(--surface);
-  border: 3px solid var(--good);
+  border: 3px solid var(--slider-accent, var(--good));
   box-shadow: var(--thumb-shadow);
   cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-input[type="range"].w-slider:focus-visible {
+input[type="range"].w-slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--good), var(--thumb-shadow);
+}
+
+.w-inline-value-input {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-bottom: 1px dashed var(--border);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.w-inline-value-input:hover {
+  border-color: var(--border);
+  background: var(--surface-subtle);
+}
+
+.w-inline-value-input:focus {
   outline: 2px solid var(--good);
-  outline-offset: 4px;
+  outline-offset: 1px;
+  border-color: var(--good);
+  background: var(--bg);
 }
 
 .w-input {

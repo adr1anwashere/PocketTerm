@@ -5,6 +5,7 @@ import {
   formatCompactCurrency,
   formatCurrency,
   formatLocalNumber,
+  formatSliderCurrency,
   parseLocalAmount,
 } from "../currency";
 
@@ -57,5 +58,19 @@ describe("currency engine", () => {
     expect(formatLocalNumber(45000, "IDR")).toBe("45.000");
     expect(convertFromUsd(10, "IDR")).toBe(160000);
     expect(convertToUsd(160000, "IDR")).toBe(10);
+  });
+
+  it("formats slider currency with decimals only when cents exist (0 decimals for IDR)", () => {
+    expect(formatSliderCurrency(850, "USD")).toBe("$850");
+    expect(formatSliderCurrency(1200.5, "USD")).toBe("$1,200.50");
+    expect(formatSliderCurrency(4800000, "IDR")).toMatch(/Rp\s*4\.800\.000/);
+    expect(parseLocalAmount("$1,200.50", "USD")).toEqual({
+      state: "ok",
+      value: 1200.5,
+    });
+    expect(parseLocalAmount("Rp 4.800.000", "IDR")).toEqual({
+      state: "ok",
+      value: 4800000,
+    });
   });
 });

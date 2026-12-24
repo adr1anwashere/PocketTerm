@@ -6,6 +6,7 @@ import {
   convertFromUsd,
   formatCurrency,
   runMonteCarloSimulation,
+  SLIDER_BOUNDS,
   type AidPackage,
   type RunwayStatus,
 } from "@/engine";
@@ -40,8 +41,10 @@ export function LabWorkbench() {
     };
   }, [currency]);
 
-  const saveMax = convertFromUsd(250, currency);
-  const saveStep = Math.max(1, convertFromUsd(15, currency));
+  const bounds = SLIDER_BOUNDS[currency];
+  const saveMax = bounds.tuitionSaveMax;
+  const saveStep = bounds.tuitionSaveStep;
+  const baselineSave = convertFromUsd(75, currency);
   const annualSavings = monthlySavingsToTuition * 12;
 
   const totalFourYearLoans =
@@ -260,13 +263,14 @@ export function LabWorkbench() {
           <WarmSlider
             id="lab-savings"
             label="Monthly allowance savings toward tuition"
-            value={Math.min(saveMax, monthlySavingsToTuition)}
+            value={monthlySavingsToTuition}
             min={0}
             max={saveMax}
             step={saveStep}
-            valueLabel={`${formatCurrency(monthlySavingsToTuition, currency, {
-              forceWhole: true,
-            })}/mo`}
+            currency={currency}
+            unitSuffix="/mo"
+            tone="income"
+            baselineValue={baselineSave}
             minLabel={formatCurrency(0, currency, { forceWhole: true })}
             maxLabel={formatCurrency(saveMax, currency, { forceWhole: true })}
             onChange={setMonthlySavingsToTuition}

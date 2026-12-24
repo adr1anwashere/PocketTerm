@@ -206,7 +206,7 @@ export function PocketTermProvider({
   const setPartTimeHoursPerWeek = React.useCallback((hours: number) => {
     setState((prev) => ({
       ...prev,
-      partTimeHoursPerWeek: Math.max(0, Math.min(40, hours)),
+      partTimeHoursPerWeek: Math.max(0, Math.min(60, hours)),
     }));
   }, []);
 

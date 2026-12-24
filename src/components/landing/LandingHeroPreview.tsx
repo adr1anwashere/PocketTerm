@@ -80,11 +80,13 @@ export function LandingHeroPreview() {
           id="landing-preview-spent"
           label="Try dragging Weeks 1–2 spend"
           value={spentSoFar}
-          min={100}
+          min={0}
           max={550}
-          step={15}
+          step={10}
+          tone="spending"
+          editable={false}
           valueLabel={formatCurrency(spentSoFar, "USD", { forceWhole: true })}
-          minLabel="$100"
+          minLabel="$0"
           maxLabel="$550"
           onChange={setSpentSoFar}
         />

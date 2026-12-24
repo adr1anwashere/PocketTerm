@@ -7,6 +7,7 @@ import {
   formatCurrency,
   parseLocalAmount,
   simulateSemesterRunway,
+  SLIDER_BOUNDS,
 } from "@/engine";
 import { usePocketTerm } from "@/store/PocketTermContext";
 import {
@@ -76,8 +77,10 @@ export function RunwayWorkbench() {
   const endingBalance =
     result.weeklyBalances[result.weeklyBalances.length - 1] ?? 0;
 
-  const fundMax = convertFromUsd(400, currency);
-  const fundStep = Math.max(1, convertFromUsd(10, currency));
+  const bounds = SLIDER_BOUNDS[currency];
+  const fundMax = bounds.sinkingMax;
+  const fundStep = bounds.sinkingStep;
+  const baselineFund = convertFromUsd(60, currency);
 
   const handleAddEvent = (e: React.FormEvent) => {
     e.preventDefault();
@@ -235,13 +238,14 @@ export function RunwayWorkbench() {
             <WarmSlider
               id="rw-sinking"
               label="Monthly sinking fund set aside"
-              value={Math.min(fundMax, monthlySinkingFund)}
+              value={monthlySinkingFund}
               min={0}
               max={fundMax}
               step={fundStep}
-              valueLabel={`${formatCurrency(monthlySinkingFund, currency, {
-                forceWhole: true,
-              })}/mo`}
+              currency={currency}
+              unitSuffix="/mo"
+              tone="income"
+              baselineValue={baselineFund}
               minLabel={formatCurrency(0, currency, { forceWhole: true })}
               maxLabel={formatCurrency(fundMax, currency, { forceWhole: true })}
               onChange={setMonthlySinkingFund}
@@ -254,7 +258,10 @@ export function RunwayWorkbench() {
               min={0}
               max={20}
               step={1}
-              valueLabel={`${partTimeHoursPerWeek} hrs`}
+              hardMax={60}
+              unitSuffix=" hrs"
+              tone="neutral"
+              baselineValue={6}
               minLabel="0 hrs"
               maxLabel="20 hrs"
               onChange={setPartTimeHoursPerWeek}
