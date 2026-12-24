@@ -12,38 +12,41 @@
 ## 1. Copy-Paste Devpost Writeup
 
 ### Inspiration
-As a college student living on a monthly allowance, I kept running into the exact same cycle: overspending in Weeks 1–2, getting blindsided by a textbook or lab fee spike, and scrambling to survive Week 4—while having no idea how my day-to-day spending connected to semester tuition installments or student loans. Generic budgeting apps assume a steady biweekly salary and break down completely on an academic calendar. I built **PocketTerm** to solve that exact problem with real deterministic math instead of another AI chatbot wrapper.
+As a college student living on a monthly allowance, I kept running into the exact same cycle: overspending in Weeks 1–2, getting blindsided by a textbook or lab fee spike, and scrambling to survive Week 4—while having no clear picture of how my day-to-day spending connected to semester tuition installments or student loans. Generic budgeting apps assume a steady biweekly salary and break down completely on an academic calendar. I built **PocketTerm** to solve that exact problem with deterministic financial math and a live **GradBuddy Plan API** integration—never another LLM chatbot wrapper.
 
 ### What it does
 PocketTerm is a fast, zero-signup, multi-currency financial workbench built around three connected views:
-1. **Allowance & Safe-to-Spend Optimizer (`/app`):** Computes your real daily and weekly safe-to-spend, dynamically rebalances Weeks 3–4 if you overspend early, allocates remaining cash using a floor-first priority constraint solver, and lets you test purchases instantly with a currency-aware **"Can I buy this?"** simulator (`USD`, `SGD`, `EUR`, `IDR`).
-2. **16-Week Semester Cash-Flow Runway (`/app/runway`):** Models lumpy student inflows (monthly allowance, financial aid/scholarship drops, part-time shifts) against tuition installments and exam spikes—automatically detecting every **Cash-Crunch Week** and solving the exact monthly sinking fund needed to eliminate all shortfalls with one click.
-3. **Tuition, Aid & 1,000-Run Monte Carlo Risk Lab (`/app/lab`):** Breaks down Grants vs. Subsidized vs. Unsubsidized Loans vs. Out-of-Pocket Gap behind a GradBuddy API-ready adapter, calculates 4-year compounded debt avoided from monthly allowance savings, and runs **1,000 seeded Monte Carlo shock simulations** in under 50ms to render a **P10 / P25 / P50 / P75 / P90** survival fan chart.
+1. **Allowance & Safe-to-Spend Optimizer (`/app`):** Computes your real daily and weekly safe-to-spend, dynamically rebalances Weeks 3–4 if you overspend early, allocates remaining cash using a floor-first priority constraint solver, and lets you drag **or type** exact numbers into hybrid sliders (`USD`, `SGD`, `EUR`, `IDR`). Includes a percentage-based **"Can I buy this?"** simulator (`<5%` fits, `5–15%` careful, `>15%` hurts) and an editable **Day Stepper** to simulate any day of the month.
+2. **16-Week Semester Cash-Flow Runway (`/app/runway`):** Models lumpy student inflows (monthly allowance, financial aid/scholarship drops, part-time shifts) against tuition installments and exam spikes on a full-width annotated chart with 3 quick stats (**Lowest balance**, **Tightest week**, **Ending balance**). Automatically detects every **Cash-Crunch Week** and solves the exact monthly sinking fund needed to eliminate all shortfalls with one click.
+3. **Tuition, Aid & 1,000-Run Monte Carlo Risk Lab (`/app/lab`):** Integrates live with the **GradBuddy Plan API (`plan.gradbuddy.io`)**—pick any US state, real college, major, and family income to pull real costs, estimated grants, Year-1 loans, starting salary, repayment recommendations, and a live **"Open on GradBuddy ↗"** plan link (automatically passing your monthly allowance savings as `student_employment_contribution`). Also computes **capped 4-year debt avoided** and runs **1,000 seeded Monte Carlo shock simulations** in under 50ms to render a **P10 / P25 / P50 / P75 / P90** survival fan chart.
 
 ### How we built it
 - **Stack:** Next.js 16 (App Router), React, TypeScript (`strict: true`), Tailwind CSS v4, `next-themes` (`Light` / `Dark` / `System`), Lucide icons, Vitest, and Vercel.
-- **Pure Deterministic Engine (`src/engine/`):** Every formula—priority-weighted allocation, 16-week cash-flow recurrence, exact sinking-fund solver, seeded LCG + Box-Muller 1,000-run Monte Carlo simulation, and multi-currency locale parsing—lives in pure TypeScript with **zero React or DOM dependencies** and **22 passing Vitest unit tests**.
-- **Warm Finance Design System:** Built around warm linen (`#F8F4EC`) and warm charcoal (`#17140F`) tokens, `Fraunces` tabular display numerals, `DM Sans` UI typography, warm traffic-light icons (never color-only), and a custom geometric Pocket SVG mark.
-- **Local-First & Portable:** Instant judge demoability via 1-click student personas (*US Undergrad*, *Jakarta Student*, *Exchange Student*), `localStorage` persistence, and validated JSON/CSV export & import.
+- **Pure Deterministic Engine (`src/engine/`):** Every formula—relative-pace status, floor-first priority allocation, 16-week cash-flow recurrence, exact sinking-fund solver, seeded LCG + Box-Muller 1,000-run Monte Carlo simulation, capped 4-year debt calculation, and multi-currency locale parsing—lives in pure TypeScript with **zero React or DOM dependencies** and **23 passing Vitest unit tests**.
+- **Live GradBuddy Plan API Proxy (`/api/gradbuddy/colleges` & `/api/gradbuddy/plan`):** Server-side Next.js routes calling `https://plan.gradbuddy.io/v1/colleges` (24h cached) and `POST /v1/plan` (`partner: "pocketterm"`) with offline baseline packages as a resilient fallback.
+- **Warm Finance Design System:** Built around warm linen (`#F8F4EC`) and warm charcoal (`#17140F`) tokens, `Fraunces` tabular display numerals, `DM Sans` UI typography, a single-row sticky 64px header, warm traffic-light icons (never color-only), and a custom geometric Pocket SVG mark.
+- **Local-First & Portable:** Instant judge demoability via 1-click student personas (*Alex · US Undergrad*, *Raka · Jakarta Student*, *Mei · Exchange Student*), `localStorage` persistence, and validated JSON/CSV backup & restore.
 
 ### Challenges we ran into
-- **Sinking-Fund Math Bug Caught by Unit Testing:** Our first 16-week sinking-fund formula divided the single deepest deficit by the number of deposits preceding it. Our Vitest suite caught a real edge case where Week 12 still dipped negative even though Week 16's deeper trough was covered! Fixing it to take the exact per-week maximum (`max(ceil(|deficit_w| / depositsUpTo(w)))`) mathematically guaranteed zero crunch weeks.
-- **Multi-Currency UX Across `USD` and `IDR`:** A default purchase of `45` makes sense in USD ($45) but equals ~0.3 cents in Indonesian Rupiah (`Rp 45`). We built currency-aware defaults, quick-pick chips, compact chart ticks (`Rp 4,1jt`), and a locale-tolerant parser accepting `45000`, `45.000`, and `45,000`.
+- **Sinking-Fund Math Bug Caught by Unit Testing:** Our first 16-week sinking-fund formula divided the single deepest deficit by the number of deposits preceding it. Our Vitest suite caught a real edge case where Week 12 still dipped negative even though Week 16's deeper trough was covered. Switching to the exact per-week maximum (`max(ceil(|deficit_w| / depositsUpTo(w)))`) mathematically guaranteed zero crunch weeks.
+- **Eliminating Multi-Currency Contradictions (`USD` vs. `IDR`):** Initially, status thresholds compared local daily budgets against US dollar thresholds (`$14/day`), causing a comfortable Jakarta student budget (`Rp 100.000/day`) to warn *"Tightening"* while being ahead of pace. Refactoring `getRunwayStatus` to relative-pace ratios and `evaluatePurchase` to percentage cuts made every currency 100% consistent.
+- **Capping 4-Year Debt Avoided & Handling GradBuddy `no-plan` Responses:** We capped debt-avoided math strictly at actual 4-year loans (displaying overflow as extra cash saved) and styled GradBuddy `no-plan` responses in warm terracotta so visual mood never contradicts financial copy.
 
 ### Accomplishments that we're proud of
-- Zero-hallucination, auditable financial math running 1,000 Monte Carlo simulations in `< 50ms` client-side, complete with inline **"How is this calculated?"** explainers on every tab.
-- A cohesive, trustworthy fintech UI that works seamlessly in Light, Dark, and System mode across 4 currencies with zero signup friction.
+- Live end-to-end **GradBuddy Plan API** integration with real US colleges, starting salaries, repayment plans, and co-branded GradBuddy links—connected directly to the student's daily allowance savings.
+- Zero-hallucination, auditable financial math running 1,000 Monte Carlo simulations in `< 50ms` client-side, with **23 passing Vitest tests** and inline **"How is this calculated?"** explainers on every tab.
+- A calm, accessible Warm Finance interface with hybrid drag-or-type sliders, 44px touch targets, and full Light/Dark/System support across 4 currencies.
 
 ### What we learned
-- Designing around a single source of truth (`getRunwayStatus`) prevents contradictory UI states (like showing a green hero card alongside a warning message).
-- Writing pure engine unit tests before building UI catches subtle financial math bugs early.
+- Designing around a single source of truth (`getRunwayStatus`) prevents contradictory UI states between KPIs, charts, and warnings.
+- Writing pure engine unit tests before UI catches subtle financial math bugs early—and turns them into permanent regression guards.
 
 ### What's next for PocketTerm
-- Plugging live school cost-of-attendance data directly into `src/adapters/gradbuddy.ts` via the GradBuddy API.
-- Adding optional bank CSV statement auto-categorization and multi-semester degree graduation planning.
+- Registering `"pocketterm"` as an official co-branded GradBuddy partner name and adding multi-offer side-by-side college comparisons.
+- Optional bank CSV statement auto-categorization and multi-semester degree graduation planning.
 
 ### How AI Was Used
-AI assistance was used transparently for brainstorming product scope, analyzing rubric alignment, iterating on the Warm Finance design system, and accelerating TypeScript/Vitest implementation. Every architectural decision, formula, and test was reviewed and verified by me, and PocketTerm runs **100% deterministic TypeScript** with zero runtime LLM calls.
+AI assistance was used transparently for brainstorming product scope, analyzing rubric alignment, iterating on the Warm Finance design system, wiring the GradBuddy API proxy routes, and accelerating TypeScript/Vitest implementation. Every architectural decision, formula, and test was reviewed and verified by me, and PocketTerm runs **100% deterministic TypeScript** (plus live GradBuddy Plan API calls) with zero runtime LLM calls.
 
 ---
 
@@ -52,22 +55,22 @@ AI assistance was used transparently for brainstorming product scope, analyzing 
 > **CRITICAL ELIGIBILITY RULE:** State **"College+ division"** in the first 5 seconds!
 
 - **0:00 – 0:12 | Intro & Mandatory Division Statement**
-  > "Hi judges! I'm competing in the **College+ division**, and this is **PocketTerm**—a deterministic financial runway and allowance optimizer for college students. As a college student living on a monthly allowance, I kept overspending in Weeks 1–2 and running dry by Week 4, while having no clear view of semester tuition spikes."
+  > "Hi judges! I'm competing in the **College+ division**, and this is **PocketTerm**—a deterministic financial runway, allowance optimizer, and live GradBuddy college-cost workbench. As a college student living on a monthly allowance, I kept overspending in Weeks 1–2 and running dry by Week 4, with no clear link to semester tuition or student loans."
 - **0:12 – 0:30 | Landing Page & 1-Click Demo**
-  > *(Show Landing `/` in Light mode, drag the live preview slider to watch the hero card smoothly transition from sage → honey → terracotta, toggle Dark mode briefly, then click `Raka · Jakarta Student (IDR)` or `Alex · US Undergrad (USD)`.)*
-  > "No login wall—judges can jump straight in with realistic USD, IDR, or SGD student personas, with full Light, Dark, and System themes."
+  > *(Show Landing `/` with the masked warm notebook hero grid; drag the live preview slider to show smooth sage → honey → terracotta state transitions; click the single Theme cycle button; then click `Raka · Jakarta Student (IDR)` or `Alex · US Undergrad (USD)`.)*
+  > "No signup wall—anyone can jump straight into realistic USD, IDR, or SGD student profiles in Light, Dark, or System mode."
 - **0:30 – 1:15 | Tab 1: Allowance & Safe-to-Spend Optimizer (`/app`)**
-  > *(Drag the Weeks 1–2 Spent slider and watch Safe-to-Spend Today, Month-End Leftover, Runway Health pill, and Week 1–4 Burn Pace chart update together in <10ms. Switch currency to `IDR`, click a quick-pick chip in "Can I buy this?" to show `Daily room: old → new`. Expand category priorities.)*
-  > "Every number is driven by a single deterministic engine—no LLM wrapper. If I test a purchase right now, PocketTerm tells me immediately whether it fits or hurts my daily room for the rest of the month."
-- **1:15 – 1:55 | Tab 2: 16-Week Semester Runway (`/app/runway`)**
-  > *(Switch to Semester Runway tab. Point out the terracotta crunch-week banner and negative markers on W6/W12. Click **"Apply reserve fix"** and watch the crunch weeks vanish immediately!)*
-  > "Standard monthly budgets miss lumpy tuition installments. PocketTerm models all 16 weeks, spots exact crunch weeks ahead of time, and solves the exact monthly sinking fund needed to eliminate every shortfall."
-- **1:55 – 2:30 | Tab 3: Tuition, Aid & 1,000-Run Monte Carlo Lab (`/app/lab`)**
-  > *(Switch to Tuition & Risk Lab. Click a school preset from the GradBuddy-ready adapter, drag the monthly savings slider to show 4-year debt & compounded interest avoided, then toggle the Laptop Repair / Clinic Bill shocks to watch the P10–P90 fan chart and survival probability reshape live.)*
-  > "To connect daily allowance habits to paying for college, our Lab compares grants vs. loans behind a GradBuddy API-ready adapter, and runs 1,000 seeded Monte Carlo shock simulations in under 50 milliseconds right in the browser."
-- **2:30 – 2:50 | Architecture, Unit Tests & Closing**
-  > *(Briefly expand "How is this calculated?", open Backup JSON/CSV modal, or flash `npm test` passing 22/22 tests.)*
-  > "All math lives in pure TypeScript with 22 passing Vitest unit tests, zero runtime LLM calls, and local-first JSON/CSV backup. Thanks for watching—this is PocketTerm!"
+  > *(Drag or click-to-type into a hybrid slider—e.g. type `4.800.000` in IDR—to show live delta vs. default and synchronized updates across the Hero card, Month-End Leftover, Runway Health pill, and day-aware Week 1–4 Burn Pace chart. Tap a quick-pick chip in "Can I buy this?" to show percentage-based `Daily room: old → new`. Click the `Day` stepper under Simulate.)*
+  > "Every number is driven by one deterministic engine—no LLM wrapper. Sliders are drag-or-type with locale parsing, and 'Can I buy this?' tells you instantly how a purchase shifts your daily room."
+- **1:15 – 1:50 | Tab 2: 16-Week Semester Runway (`/app/runway`)**
+  > *(Switch to Runway tab. Highlight the 3 quick stats and inline chart callouts `W1 Aid Drop`, `W6 Tuition #1`, `W12 Tuition #2`. Click **"Apply reserve fix"** to watch every crunch week disappear!)*
+  > "Monthly budgets miss lumpy tuition installments. PocketTerm models all 16 weeks, annotates every major dip, and solves the exact monthly sinking fund to clear every shortfall."
+- **1:50 – 2:35 | Tab 3: Live GradBuddy Plan API & 1,000-Run Monte Carlo Lab (`/app/lab`)**
+  > *(Switch to Risk Lab. Pick State `MN` → `University of Minnesota-Twin Cities` → `Economics` → click **Get Plan**. Show the live GradBuddy badge, real tuition/grants/loans, starting salary, recommended repayment plan, and **"Open on GradBuddy ↗"** button! Drag the monthly savings slider to show capped 4-year debt avoided, then toggle Laptop Repair / Clinic Bill shocks to watch the P10–P90 Monte Carlo fan chart reshape live.)*
+  > "Risk Lab connects directly to the live GradBuddy Plan API—sending your monthly allowance savings as student contribution—and returns real school costs, repayment plans, and a direct GradBuddy plan link, paired with a 1,000-run Monte Carlo shock simulator running in under 50ms."
+- **2:35 – 2:50 | Architecture, Unit Tests & Closing**
+  > *(Briefly expand "How is this calculated?" or open Profile → Backup JSON/CSV modal.)*
+  > "All math lives in pure TypeScript with 23 passing Vitest tests, local-first JSON/CSV backup, and zero runtime LLM calls. Thanks for watching—this is PocketTerm!"
 
 ---
 
@@ -75,9 +78,10 @@ AI assistance was used transparently for brainstorming product scope, analyzing 
 
 ### Mandatory Eligibility (Do NOT Miss)
 - [ ] Registered on Cosmo Hacks 2026 Devpost with **Division = College+** and **Country** filled out.
-- [ ] Joined the official Cosmo Hacks Discord (`https://discord.gg/Xu6UKtPYjB`).
+- [x] Joined the official Cosmo Hacks Discord (`https://discord.gg/Xu6UKtPYjB`).
 - [x] Created a **public GitHub repository** and pushed the full commit history (`https://github.com/adr1anwashere/PocketTerm`).
 - [x] Deployed live production build to **Vercel** (`https://pocket-term.vercel.app/`) and added to `README.md`.
+- [x] Wired **live GradBuddy Plan API** (`plan.gradbuddy.io/v1/colleges` + `/v1/plan`).
 - [ ] Recorded **2–3 minute demo video** explicitly stating **"College+"** at the very start (`0:00–0:05`).
 - [ ] Submitted on Devpost **before Jan 19, 2027 @ 5:00 AM GMT+7** (target: submit at least 12 hours early!).
 
