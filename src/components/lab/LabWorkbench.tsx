@@ -1,0 +1,417 @@
+"use client";
+
+import * as React from "react";
+import {
+  calculateFourYearDebtAvoided,
+  convertFromUsd,
+  formatCurrency,
+  runMonteCarloSimulation,
+  type AidPackage,
+  type RunwayStatus,
+} from "@/engine";
+import { educationCostProvider } from "@/adapters/gradbuddy";
+import { usePocketTerm } from "@/store/PocketTermContext";
+import {
+  RUNWAY_STATUS_VISUALS,
+  StatusIcon,
+} from "@/components/shared/StatusBadge";
+import { WarmSlider } from "@/components/shared/WarmSlider";
+import { MonteCarloFanChart } from "@/components/lab/MonteCarloFanChart";
+
+export function LabWorkbench() {
+  const {
+    state,
+    setAidPackage,
+    setMonthlySavingsToTuition,
+    toggleShock,
+  } = usePocketTerm();
+
+  const { currency, aidPackage, shocks, monthlySavingsToTuition } = state;
+  const [samplePackages, setSamplePackages] = React.useState<AidPackage[]>([]);
+
+  React.useEffect(() => {
+    let active = true;
+    educationCostProvider.getSamplePackages(currency).then((pkgs) => {
+      if (active) setSamplePackages(pkgs);
+    });
+    return () => {
+      active = false;
+    };
+  }, [currency]);
+
+  const saveMax = convertFromUsd(250, currency);
+  const saveStep = Math.max(1, convertFromUsd(15, currency));
+  const annualSavings = monthlySavingsToTuition * 12;
+
+  const debtAvoided = React.useMemo(
+    () =>
+      calculateFourYearDebtAvoided(
+        monthlySavingsToTuition,
+        aidPackage.unsubsidizedApr
+      ),
+    [monthlySavingsToTuition, aidPackage.unsubsidizedApr]
+  );
+
+  // Stacked tuition/aid breakdown adjusted by monthly savings redirected from allowance
+  const parts = React.useMemo(() => {
+    const adjustedUnsub = Math.max(
+      0,
+      aidPackage.unsubsidizedLoans - annualSavings
+    );
+    const cashCovered = aidPackage.outOfPocketGap + annualSavings;
+    return [
+      {
+        name: "Grants & Scholarships",
+        val: aidPackage.grantsAndScholarships,
+        color: "var(--good)",
+        note: "Free aid",
+      },
+      {
+        name: "Subsidized Loans",
+        val: aidPackage.subsidizedLoans,
+        color: "var(--caution)",
+        note: "0% while enrolled",
+      },
+      {
+        name: "Unsubsidized Loans",
+        val: adjustedUnsub,
+        color: "var(--risk)",
+        note: `${(aidPackage.unsubsidizedApr * 100).toFixed(1)}% APR accruing`,
+      },
+      {
+        name: "Out-of-Pocket + Savings",
+        val: cashCovered,
+        color: "var(--text-muted)",
+        note: "Covered by cash",
+      },
+    ];
+  }, [aidPackage, annualSavings]);
+
+  const totalCost = Math.max(
+    1,
+    parts.reduce((sum, p) => sum + p.val, 0)
+  );
+
+  // 1,000-run seeded deterministic Monte Carlo simulation
+  const mcResult = React.useMemo(
+    () =>
+      runMonteCarloSimulation({
+        startingBalance:
+          convertFromUsd(620, currency) + monthlySavingsToTuition * 1.4,
+        monthlyNetDrift:
+          monthlySavingsToTuition * 0.65 - convertFromUsd(28, currency),
+        monthlyStdDev: convertFromUsd(95, currency),
+        months: 5,
+        runs: 1000,
+        seed: 202612,
+        shocks,
+      }),
+    [currency, monthlySavingsToTuition, shocks]
+  );
+
+  const survivalStatus: RunwayStatus =
+    mcResult.survivalProbability >= 80
+      ? "on_track"
+      : mcResult.survivalProbability >= 55
+        ? "tight"
+        : "at_risk";
+  const survivalMeta = RUNWAY_STATUS_VISUALS[survivalStatus];
+  const survivalLabel =
+    survivalStatus === "on_track"
+      ? "Resilient"
+      : survivalStatus === "tight"
+        ? "Fragile"
+        : "High risk";
+
+  const animKey = `${currency}-${monthlySavingsToTuition}-${shocks
+    .map((s) => `${s.id}:${s.active ? 1 : 0}`)
+    .join(",")}`;
+
+  return (
+    <div className="space-y-6">
+      {/* Top Card: Tuition & Aid Comparator (GradBuddy Track) */}
+      <section className="w-card p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="font-display text-lg font-semibold">
+              How your year of college gets paid
+            </h1>
+            <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
+              {aidPackage.schoolName} · Total annual cost:{" "}
+              <strong className="tabular-nums" style={{ color: "var(--text)" }}>
+                {formatCurrency(totalCost, currency, { forceWhole: true })}
+              </strong>
+            </p>
+          </div>
+          <span
+            className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium border"
+            style={{
+              background: "var(--surface-subtle)",
+              color: "var(--text-muted)",
+              borderColor: "var(--border)",
+            }}
+          >
+            {educationCostProvider.providerName}
+          </span>
+        </div>
+
+        {/* School Aid Package Presets from EducationCostProvider */}
+        {samplePackages.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="text-[13px] font-medium mr-1"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Compare package:
+            </span>
+            {samplePackages.map((pkg) => {
+              const active = pkg.schoolName === aidPackage.schoolName;
+              return (
+                <button
+                  key={pkg.schoolName}
+                  type="button"
+                  onClick={() => setAidPackage(pkg)}
+                  className="w-chip px-3 py-1 text-[13px] font-medium"
+                  style={
+                    active
+                      ? {
+                          background: "var(--good-tint)",
+                          color: "var(--good)",
+                          borderColor: "var(--good)",
+                        }
+                      : undefined
+                  }
+                >
+                  {pkg.schoolName}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Stacked Aid Bar + Legend */}
+        <div className="space-y-3">
+          <div
+            className="w-full h-5 rounded-full overflow-hidden flex gap-0.5 p-0.5"
+            style={{ background: "var(--border)" }}
+          >
+            {parts.map((p) => (
+              <div
+                key={p.name}
+                className="h-full rounded-full transition-all duration-200"
+                style={{
+                  width: `${Math.max(0, (p.val / totalCost) * 100).toFixed(1)}%`,
+                  background: p.color,
+                }}
+              />
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {parts.map((p) => (
+              <div
+                key={p.name}
+                className="p-3.5"
+                style={{
+                  background: "var(--surface-subtle)",
+                  borderRadius: "14px",
+                }}
+              >
+                <div className="flex items-center gap-2 text-[13px] font-medium">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ background: p.color }}
+                  />
+                  <span className="truncate">{p.name}</span>
+                </div>
+                <div className="font-display text-lg font-semibold mt-1">
+                  {formatCurrency(p.val, currency, { forceWhole: true })}
+                </div>
+                <div
+                  className="text-[13px]"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  {p.note}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* What-If Trade-Off Control */}
+        <div
+          className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t items-center"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <WarmSlider
+            id="lab-savings"
+            label="Monthly allowance savings toward tuition"
+            value={Math.min(saveMax, monthlySavingsToTuition)}
+            min={0}
+            max={saveMax}
+            step={saveStep}
+            valueLabel={`${formatCurrency(monthlySavingsToTuition, currency, {
+              forceWhole: true,
+            })}/mo`}
+            minLabel={formatCurrency(0, currency, { forceWhole: true })}
+            maxLabel={formatCurrency(saveMax, currency, { forceWhole: true })}
+            onChange={setMonthlySavingsToTuition}
+          />
+
+          <div
+            className="p-4 flex items-center justify-between gap-4 border"
+            style={{
+              background: "var(--good-tint)",
+              borderColor: "var(--border)",
+              borderRadius: "16px",
+            }}
+          >
+            <div>
+              <div
+                className="text-[13px] font-medium"
+                style={{ color: "var(--text-muted)" }}
+              >
+                4-Year debt &amp; interest avoided
+              </div>
+              <div
+                className="font-display text-2xl font-semibold mt-0.5"
+                style={{ color: "var(--good)" }}
+              >
+                {formatCurrency(debtAvoided.totalAvoided, currency, {
+                  forceWhole: true,
+                })}
+              </div>
+              <div
+                className="text-[13px] mt-0.5 tabular-nums"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Includes{" "}
+                {formatCurrency(debtAvoided.interestAvoided, currency, {
+                  forceWhole: true,
+                })}{" "}
+                compounded interest saved
+              </div>
+            </div>
+            <span
+              className="rounded-full px-3 py-1 text-[13px] font-semibold shrink-0 tabular-nums"
+              style={{ background: "var(--surface)", color: "var(--good)" }}
+            >
+              {(aidPackage.unsubsidizedApr * 100).toFixed(1)}% APR
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Bottom Grid: 1,000-Run Monte Carlo Survival Lab */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="w-card lg:col-span-4 p-6 flex flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div>
+              <h2 className="font-display text-base font-semibold">
+                Surprise Shock Stress-Test
+              </h2>
+              <p
+                className="text-[13px] mt-0.5"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Toggle real student emergencies to run 1,000 simulations
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              {shocks.map((sh) => (
+                <button
+                  key={sh.id}
+                  type="button"
+                  onClick={() => toggleShock(sh.id)}
+                  aria-pressed={sh.active}
+                  className="w-full p-3.5 text-left flex items-center justify-between gap-3 border transition-colors focus-visible:outline-2 focus-visible:outline-[var(--good)]"
+                  style={{
+                    borderRadius: "16px",
+                    background: sh.active
+                      ? "var(--caution-tint)"
+                      : "var(--bg)",
+                    borderColor: sh.active
+                      ? "var(--caution)"
+                      : "var(--border)",
+                  }}
+                >
+                  <div>
+                    <div className="text-[13px] font-semibold">{sh.name}</div>
+                    <div
+                      className="text-[13px] tabular-nums"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {formatCurrency(sh.cost, currency, { forceWhole: true })}{" "}
+                      · {Math.round(sh.semesterProbability * 100)}% chance
+                    </div>
+                  </div>
+                  <span
+                    className="rounded-full px-2.5 py-1 text-[12px] font-semibold shrink-0"
+                    style={{
+                      background: "var(--surface)",
+                      color: sh.active
+                        ? "var(--caution-text)"
+                        : "var(--text-muted)",
+                    }}
+                  >
+                    {sh.active ? "Active" : "Off"}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            className="p-5 space-y-2 border w-status-transition"
+            style={{
+              borderRadius: "18px",
+              background: survivalMeta.tint,
+              borderColor:
+                survivalStatus === "on_track"
+                  ? "var(--border)"
+                  : survivalMeta.borderAccent,
+            }}
+          >
+            <div
+              className="text-[13px] font-medium"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Semester survival probability
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-display text-4xl font-semibold">
+                {mcResult.survivalProbability}%
+              </div>
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold"
+                style={{
+                  background: "var(--surface)",
+                  color: survivalMeta.textColor,
+                }}
+              >
+                <StatusIcon
+                  status={survivalStatus}
+                  className="h-3.5 w-3.5 shrink-0"
+                />
+                <span>{survivalLabel}</span>
+              </span>
+            </div>
+            <div
+              className="text-[13px]"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {mcResult.runs.toLocaleString()} seeded runs · &lt;50ms client-side
+            </div>
+          </div>
+        </div>
+
+        <MonteCarloFanChart
+          result={mcResult}
+          currency={currency}
+          animationKey={animKey}
+        />
+      </section>
+    </div>
+  );
+}

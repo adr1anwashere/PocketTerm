@@ -60,6 +60,8 @@ interface PocketTermContextValue {
     weight: BudgetCategory["priorityWeight"]
   ) => void;
   toggleSemesterEvent: (eventId: string) => void;
+  addSemesterEvent: (event: Omit<SemesterEvent, "id">) => void;
+  setAidPackage: (aidPackage: StudentPersona["aidPackage"]) => void;
   setMonthlySinkingFund: (amount: number) => void;
   setPartTimeHoursPerWeek: (hours: number) => void;
   setMonthlySavingsToTuition: (amount: number) => void;
@@ -177,6 +179,26 @@ export function PocketTermProvider({
     }));
   }, []);
 
+  const addSemesterEvent = React.useCallback(
+    (event: Omit<SemesterEvent, "id">) => {
+      const id = `custom-${Date.now()}`;
+      setState((prev) => ({
+        ...prev,
+        semesterEvents: [...prev.semesterEvents, { ...event, id }].sort(
+          (a, b) => a.week - b.week
+        ),
+      }));
+    },
+    []
+  );
+
+  const setAidPackage = React.useCallback(
+    (aidPackage: StudentPersona["aidPackage"]) => {
+      setState((prev) => ({ ...prev, aidPackage }));
+    },
+    []
+  );
+
   const setMonthlySinkingFund = React.useCallback((amount: number) => {
     setState((prev) => ({ ...prev, monthlySinkingFund: Math.max(0, amount) }));
   }, []);
@@ -221,6 +243,8 @@ export function PocketTermProvider({
       updateMonthlyProfile,
       updateCategoryWeight,
       toggleSemesterEvent,
+      addSemesterEvent,
+      setAidPackage,
       setMonthlySinkingFund,
       setPartTimeHoursPerWeek,
       setMonthlySavingsToTuition,
@@ -236,6 +260,8 @@ export function PocketTermProvider({
       updateMonthlyProfile,
       updateCategoryWeight,
       toggleSemesterEvent,
+      addSemesterEvent,
+      setAidPackage,
       setMonthlySinkingFund,
       setPartTimeHoursPerWeek,
       setMonthlySavingsToTuition,
