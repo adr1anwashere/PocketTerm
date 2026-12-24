@@ -1,16 +1,25 @@
 "use client";
 
 import * as React from "react";
+import { ExternalLink, Loader2, Sparkles } from "lucide-react";
 import {
   calculateFourYearDebtAvoided,
   convertFromUsd,
+  convertToUsd,
   formatCurrency,
   runMonteCarloSimulation,
   SLIDER_BOUNDS,
   type AidPackage,
   type RunwayStatus,
 } from "@/engine";
-import { educationCostProvider } from "@/adapters/gradbuddy";
+import {
+  educationCostProvider,
+  fetchGradBuddyColleges,
+  fetchGradBuddyPlan,
+  gradBuddyPlanToAidPackage,
+  type GradBuddyCollege,
+  type GradBuddyLivePlan,
+} from "@/adapters/gradbuddy";
 import { usePocketTerm } from "@/store/PocketTermContext";
 import {
   RUNWAY_STATUS_VISUALS,
@@ -19,6 +28,33 @@ import {
 import { WarmSlider } from "@/components/shared/WarmSlider";
 import { MonteCarloFanChart } from "@/components/lab/MonteCarloFanChart";
 import { MathExplainer } from "@/components/shared/MathExplainer";
+
+const US_STATES = [
+  "CA",
+  "FL",
+  "GA",
+  "IL",
+  "MA",
+  "MI",
+  "MN",
+  "NC",
+  "NY",
+  "OH",
+  "PA",
+  "TX",
+  "VA",
+  "WA",
+] as const;
+
+const COMMON_MAJORS = [
+  "Computer Science",
+  "Economics",
+  "Biology",
+  "Mechanical Engineering",
+  "Business Administration",
+  "Psychology",
+  "Nursing",
+] as const;
 
 export function LabWorkbench() {
   const {
@@ -31,6 +67,18 @@ export function LabWorkbench() {
   const { currency, aidPackage, shocks, monthlySavingsToTuition } = state;
   const [samplePackages, setSamplePackages] = React.useState<AidPackage[]>([]);
 
+  // Live GradBuddy Plan API state
+  const [gbState, setGbState] = React.useState<string>("MN");
+  const [gbColleges, setGbColleges] = React.useState<GradBuddyCollege[]>([]);
+  const [gbCollegeId, setGbCollegeId] = React.useState<string>("174066");
+  const [gbMajor, setGbMajor] = React.useState<string>("Economics");
+  const [gbFamilyIncome, setGbFamilyIncome] = React.useState<number>(48000);
+  const [gbLoading, setGbLoading] = React.useState<boolean>(false);
+  const [gbCollegesLoading, setGbCollegesLoading] =
+    React.useState<boolean>(false);
+  const [gbError, setGbError] = React.useState<string>("");
+  const [gbPlan, setGbPlan] = React.useState<GradBuddyLivePlan | null>(null);
+
   React.useEffect(() => {
     let active = true;
     educationCostProvider.getSamplePackages(currency).then((pkgs) => {
@@ -40,6 +88,58 @@ export function LabWorkbench() {
       active = false;
     };
   }, [currency]);
+
+  React.useEffect(() => {
+    let active = true;
+    setGbCollegesLoading(true);
+    fetchGradBuddyColleges(gbState)
+      .then((list) => {
+        if (!active) return;
+        setGbColleges(list);
+        if (list.length > 0 && !list.some((c) => c.unitId === gbCollegeId)) {
+          const preferred =
+            gbState === "MN"
+              ? list.find((c) => c.unitId === "174066") ?? list[0]!
+              : list[0]!;
+          setGbCollegeId(preferred.unitId);
+        }
+      })
+      .catch(() => {
+        if (active) setGbColleges([]);
+      })
+      .finally(() => {
+        if (active) setGbCollegesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [gbState]);
+
+  const handleFetchGradBuddyPlan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGbError("");
+    setGbLoading(true);
+    try {
+      const studentAnnualUsd = Math.round(
+        convertToUsd(monthlySavingsToTuition * 12, currency)
+      );
+      const livePlan = await fetchGradBuddyPlan({
+        college: gbCollegeId,
+        major: gbMajor,
+        state: gbState,
+        familyIncome: gbFamilyIncome,
+        studentContribution: studentAnnualUsd,
+      });
+      setGbPlan(livePlan);
+      setAidPackage(gradBuddyPlanToAidPackage(livePlan, currency));
+    } catch (err) {
+      setGbError(
+        err instanceof Error ? err.message : "Could not fetch GradBuddy plan."
+      );
+    } finally {
+      setGbLoading(false);
+    }
+  };
 
   const bounds = SLIDER_BOUNDS[currency];
   const saveMax = bounds.tuitionSaveMax;
@@ -159,16 +259,213 @@ export function LabWorkbench() {
             </p>
           </div>
           <span
-            className="inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium border"
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium border"
             style={{
-              background: "var(--surface-subtle)",
-              color: "var(--text-muted)",
-              borderColor: "var(--border)",
+              background: gbPlan ? "var(--good-tint)" : "var(--surface-subtle)",
+              color: gbPlan ? "var(--good)" : "var(--text-muted)",
+              borderColor: gbPlan ? "var(--good)" : "var(--border)",
             }}
           >
-            {educationCostProvider.providerName}
+            <span
+              className="w-2 h-2 rounded-full"
+              style={{ background: "var(--good)" }}
+              aria-hidden="true"
+            />
+            {gbPlan ? "GradBuddy Plan API · Live" : educationCostProvider.providerName}
           </span>
         </div>
+
+        {/* Live GradBuddy Plan API Lookup Form */}
+        <form
+          onSubmit={handleFetchGradBuddyPlan}
+          className="p-4 border space-y-3"
+          style={{
+            background: "var(--surface-subtle)",
+            borderColor: "var(--border)",
+            borderRadius: "16px",
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold">
+              <Sparkles
+                className="h-3.5 w-3.5"
+                style={{ color: "var(--good)" }}
+                aria-hidden="true"
+              />
+              <span>Fetch real US college plan via GradBuddy Plan API</span>
+            </div>
+            <span className="text-[12px]" style={{ color: "var(--text-muted)" }}>
+              plan.gradbuddy.io · sends your monthly savings as student contribution
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[13px]">
+            <select
+              aria-label="State"
+              value={gbState}
+              onChange={(e) => setGbState(e.target.value)}
+              className="w-input sm:col-span-2 px-3 py-2 font-medium"
+            >
+              {US_STATES.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="College"
+              value={gbCollegeId}
+              disabled={gbCollegesLoading || gbColleges.length === 0}
+              onChange={(e) => setGbCollegeId(e.target.value)}
+              className="w-input sm:col-span-4 px-3 py-2 font-medium"
+            >
+              {gbCollegesLoading ? (
+                <option>Loading {gbState} colleges…</option>
+              ) : gbColleges.length === 0 ? (
+                <option value="174066">University of Minnesota-Twin Cities</option>
+              ) : (
+                gbColleges.map((c) => (
+                  <option key={c.unitId} value={c.unitId}>
+                    {c.name}
+                  </option>
+                ))
+              )}
+            </select>
+
+            <select
+              aria-label="Major"
+              value={gbMajor}
+              onChange={(e) => setGbMajor(e.target.value)}
+              className="w-input sm:col-span-2 px-3 py-2 font-medium"
+            >
+              {COMMON_MAJORS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+
+            <div className="sm:col-span-2 relative flex items-center">
+              <span
+                className="absolute left-3 text-[12px] font-semibold pointer-events-none"
+                style={{ color: "var(--text-muted)" }}
+              >
+                $
+              </span>
+              <input
+                type="number"
+                min={0}
+                step={2000}
+                aria-label="Family annual income in USD"
+                title="Family annual income (USD)"
+                value={gbFamilyIncome}
+                onChange={(e) => setGbFamilyIncome(Math.max(0, Number(e.target.value) || 0))}
+                className="w-input w-full pl-6 pr-3 py-2 font-medium"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={gbLoading}
+              className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-opacity hover:opacity-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--good)]"
+              style={{
+                background: "var(--good)",
+                color: "var(--surface)",
+              }}
+            >
+              {gbLoading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <span>Loading…</span>
+                </>
+              ) : (
+                <span>Get Plan</span>
+              )}
+            </button>
+          </div>
+
+          {gbError && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-[13px] font-medium"
+              style={{ color: "var(--risk-text)" }}
+            >
+              {gbError}
+            </p>
+          )}
+
+          {gbPlan && (
+            <div
+              className="p-4 border flex flex-col md:flex-row md:items-center md:justify-between gap-3"
+              style={{
+                background: "var(--good-tint)",
+                borderColor: "var(--border)",
+                borderRadius: "14px",
+              }}
+            >
+              <div className="space-y-1">
+                <div
+                  className="text-[14px] font-semibold"
+                  style={{ color: "var(--good)" }}
+                >
+                  {gbPlan.title}
+                </div>
+                <p className="text-[13px]" style={{ color: "var(--text)" }}>
+                  {gbPlan.lead}
+                </p>
+                <div
+                  className="text-[12px] tabular-nums"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  Est. first-year salary ({gbPlan.major}):{" "}
+                  <strong>
+                    {formatCurrency(
+                      convertFromUsd(gbPlan.startingSalaryUsd, currency),
+                      currency,
+                      { forceWhole: true }
+                    )}
+                    /yr
+                  </strong>{" "}
+                  · Recommended total repay:{" "}
+                  <strong>
+                    {formatCurrency(
+                      convertFromUsd(gbPlan.totalRepayCostUsd, currency),
+                      currency,
+                      { forceWhole: true }
+                    )}
+                  </strong>{" "}
+                  vs. minimum-only{" "}
+                  <strong>
+                    {formatCurrency(
+                      convertFromUsd(gbPlan.minimumRepayCostUsd, currency),
+                      currency,
+                      { forceWhole: true }
+                    )}
+                  </strong>
+                </div>
+              </div>
+
+              {gbPlan.planUrl && (
+                <a
+                  href={gbPlan.planUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold shrink-0 border transition-colors hover:border-[var(--good)]"
+                  style={{
+                    background: "var(--surface)",
+                    borderColor: "var(--border)",
+                    color: "var(--good)",
+                  }}
+                >
+                  <span>Open on GradBuddy</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          )}
+        </form>
 
         {/* School Aid Package Presets from EducationCostProvider */}
         {samplePackages.length > 0 && (
