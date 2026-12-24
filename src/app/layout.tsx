@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { PocketTermProvider } from "@/store/PocketTermContext";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -38,7 +39,9 @@ export default function RootLayout({
       className={`${fraunces.variable} ${dmSans.variable}`}
     >
       <body className="antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <PocketTermProvider>{children}</PocketTermProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

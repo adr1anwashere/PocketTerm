@@ -167,7 +167,84 @@
 
 @media (prefers-reduced-motion: reduce) {
   .w-hero-card,
-  .w-status-transition {
+  .w-status-transition,
+  .w-chip,
+  input[type="range"].w-slider::-webkit-slider-thumb {
     transition: none !important;
   }
+}
+
+/* Warm Finance Custom Range Sliders */
+input[type="range"].w-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  outline: none;
+  background: var(--border);
+  cursor: pointer;
+}
+
+input[type="range"].w-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 3px solid var(--good);
+  box-shadow: var(--thumb-shadow);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].w-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+input[type="range"].w-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 3px solid var(--good);
+  box-shadow: var(--thumb-shadow);
+  cursor: pointer;
+}
+
+input[type="range"].w-slider:focus-visible {
+  outline: 2px solid var(--good);
+  outline-offset: 4px;
+}
+
+.w-input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 9999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.w-input:focus {
+  outline: 2px solid var(--good);
+  outline-offset: 1px;
+}
+
+.w-chip {
+  background: var(--surface-subtle);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.w-chip:hover {
+  border-color: var(--good);
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.w-chip:focus-visible {
+  outline: 2px solid var(--good);
+  outline-offset: 2px;
 }

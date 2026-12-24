@@ -1,0 +1,439 @@
+"use client";
+
+import * as React from "react";
+import { useSearchParams } from "next/navigation";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import {
+  convertFromUsd,
+  formatCurrency,
+  optimizeMonthlyAllowance,
+  STUDENT_PERSONAS,
+  type BudgetCategory,
+  type StudentPersona,
+} from "@/engine";
+import { usePocketTerm } from "@/store/PocketTermContext";
+import {
+  RUNWAY_STATUS_VISUALS,
+  StatusIcon,
+  StatusPill,
+} from "@/components/shared/StatusBadge";
+import { WarmSlider } from "@/components/shared/WarmSlider";
+import { BurnPaceChart } from "@/components/optimizer/BurnPaceChart";
+import { BuySimulator } from "@/components/optimizer/BuySimulator";
+
+const ALLOCATION_COLORS = [
+  "var(--good)",
+  "var(--text-muted)",
+  "var(--caution)",
+  "var(--good)",
+];
+
+export function OptimizerWorkbench() {
+  const searchParams = useSearchParams();
+  const {
+    state,
+    selectPersona,
+    updateMonthlyProfile,
+    updateCategoryWeight,
+  } = usePocketTerm();
+
+  const [showPriorities, setShowPriorities] = React.useState(false);
+
+  // Support 1-click Landing persona deep-links (/app?persona=jakarta-student)
+  const appliedParamRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const param = searchParams.get("persona") as StudentPersona["id"] | null;
+    if (param && param in STUDENT_PERSONAS && appliedParamRef.current !== param) {
+      appliedParamRef.current = param;
+      selectPersona(param);
+    }
+  }, [searchParams, selectPersona]);
+
+  const { monthlyProfile, currency } = state;
+
+  const result = React.useMemo(
+    () => optimizeMonthlyAllowance(monthlyProfile),
+    [monthlyProfile]
+  );
+
+  const meta = RUNWAY_STATUS_VISUALS[result.status];
+
+  // Currency-scaled slider ranges
+  const allowMin = convertFromUsd(300, currency);
+  const allowMax = convertFromUsd(1800, currency);
+  const allowStep = convertFromUsd(25, currency);
+
+  const spentMin = convertFromUsd(0, currency);
+  const spentMax = convertFromUsd(900, currency);
+  const spentStep = convertFromUsd(10, currency);
+
+  const spikeMin = 0;
+  const spikeMax = convertFromUsd(400, currency);
+  const spikeStep = convertFromUsd(10, currency);
+
+  const totalSpike = monthlyProfile.upcomingSpikes.reduce(
+    (sum, s) => sum + s.amount,
+    0
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* Asymmetric Hero KPI Strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+        {/* Hero Card: You can spend today */}
+        <div
+          className="w-hero-card sm:col-span-2 lg:col-span-5 lg:row-span-2 p-6 flex flex-col justify-between gap-4"
+          style={{
+            background: meta.tint,
+            borderColor:
+              result.status === "on_track"
+                ? "var(--border)"
+                : meta.borderAccent,
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="text-[13px] font-medium"
+              style={{ color: "var(--text-muted)" }}
+            >
+              You can spend today
+            </span>
+            <span
+              className="rounded-full px-3 py-0.5 text-[13px] font-medium border"
+              style={{
+                background: "var(--surface)",
+                color: "var(--text-muted)",
+                borderColor: "var(--border)",
+              }}
+            >
+              {result.remainingDays}{" "}
+              {result.remainingDays === 1 ? "day" : "days"} left
+            </span>
+          </div>
+
+          <div className="font-display text-4xl sm:text-5xl font-semibold">
+            {formatCurrency(Math.max(0, result.safeToSpendToday), currency)}
+          </div>
+
+          <div
+            className="flex items-start gap-2 text-[14px] font-medium w-status-transition"
+            style={{ color: meta.textColor }}
+          >
+            <StatusIcon
+              status={result.status}
+              className="h-4 w-4 mt-0.5 shrink-0"
+            />
+            <span>{meta.heroCopy}</span>
+          </div>
+        </div>
+
+        {/* Quieter KPI 1: Weekly allowance */}
+        <div className="w-card lg:col-span-4 p-5">
+          <div
+            className="text-[13px] font-medium"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Your weekly allowance
+          </div>
+          <div className="font-display text-2xl font-semibold mt-1.5">
+            {formatCurrency(Math.max(0, result.safeToSpendThisWeek), currency)}
+          </div>
+          <div
+            className="text-[13px] mt-1"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Auto-rebalanced for this week
+          </div>
+        </div>
+
+        {/* Quieter KPI 2: Month-end leftover (status-tinted!) */}
+        <div className="w-card lg:col-span-3 p-5">
+          <div
+            className="text-[13px] font-medium"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Leftover at month&apos;s end
+          </div>
+          <div
+            className="font-display text-2xl font-semibold mt-1.5 w-status-transition"
+            style={{ color: meta.textColor }}
+          >
+            {formatCurrency(result.projectedMonthEndBuffer, currency)}
+          </div>
+          <div
+            className="text-[13px] mt-1"
+            style={{ color: "var(--text-muted)" }}
+          >
+            After fixed bills &amp; spikes
+          </div>
+        </div>
+
+        {/* Quieter KPI 3: Unified Runway Health Card */}
+        <div className="w-card sm:col-span-2 lg:col-span-7 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div
+              className="text-[13px] font-medium"
+              style={{ color: "var(--text-muted)" }}
+            >
+              How your month looks
+            </div>
+            <div
+              className="text-[13px] mt-1"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {meta.healthCopy}
+            </div>
+          </div>
+          <StatusPill status={result.status} />
+        </div>
+      </section>
+
+      {/* 2-Column Interactive Workbench */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left Controls (5 cols) */}
+        <div className="lg:col-span-5 space-y-5">
+          <div className="w-card p-6 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold">
+                Your monthly numbers
+              </h2>
+              <span
+                className="text-[13px] tabular-nums"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Day {monthlyProfile.currentDayOfMonth} /{" "}
+                {monthlyProfile.daysInMonth}
+              </span>
+            </div>
+
+            <div className="space-y-4">
+              <WarmSlider
+                id="opt-allowance"
+                label="Monthly Allowance + Part-Time"
+                value={result.totalIncome}
+                min={allowMin}
+                max={allowMax}
+                step={Math.max(1, allowStep)}
+                valueLabel={formatCurrency(result.totalIncome, currency, {
+                  forceWhole: true,
+                })}
+                minLabel={formatCurrency(allowMin, currency, {
+                  forceWhole: true,
+                })}
+                maxLabel={formatCurrency(allowMax, currency, {
+                  forceWhole: true,
+                })}
+                onChange={(nextTotal) =>
+                  updateMonthlyProfile((prev) => ({
+                    ...prev,
+                    monthlyAllowance: Math.max(
+                      0,
+                      nextTotal - prev.partTimeMonthlyIncome
+                    ),
+                  }))
+                }
+              />
+
+              <WarmSlider
+                id="opt-spent"
+                label="Spent So Far (Weeks 1–2)"
+                value={monthlyProfile.spentSoFar}
+                min={spentMin}
+                max={spentMax}
+                step={Math.max(1, spentStep)}
+                valueLabel={formatCurrency(
+                  monthlyProfile.spentSoFar,
+                  currency,
+                  { forceWhole: true }
+                )}
+                minLabel={formatCurrency(spentMin, currency, {
+                  forceWhole: true,
+                })}
+                maxLabel={formatCurrency(spentMax, currency, {
+                  forceWhole: true,
+                })}
+                onChange={(spentSoFar) =>
+                  updateMonthlyProfile((prev) => ({ ...prev, spentSoFar }))
+                }
+              />
+
+              <WarmSlider
+                id="opt-spike"
+                label="Upcoming Spike (Textbooks / Fees)"
+                value={totalSpike}
+                min={spikeMin}
+                max={spikeMax}
+                step={Math.max(1, spikeStep)}
+                valueLabel={formatCurrency(totalSpike, currency, {
+                  forceWhole: true,
+                })}
+                minLabel={formatCurrency(spikeMin, currency, {
+                  forceWhole: true,
+                })}
+                maxLabel={formatCurrency(spikeMax, currency, {
+                  forceWhole: true,
+                })}
+                onChange={(nextSpike) =>
+                  updateMonthlyProfile((prev) => ({
+                    ...prev,
+                    upcomingSpikes: [
+                      {
+                        id: "spike-main",
+                        name: "Upcoming Academic Spike",
+                        amount: nextSpike,
+                        week: 3,
+                      },
+                    ],
+                  }))
+                }
+              />
+
+              <WarmSlider
+                id="opt-day"
+                label="Current Day of Month"
+                value={monthlyProfile.currentDayOfMonth}
+                min={1}
+                max={monthlyProfile.daysInMonth - 1}
+                step={1}
+                valueLabel={`Day ${monthlyProfile.currentDayOfMonth}`}
+                minLabel="Day 1"
+                maxLabel={`Day ${monthlyProfile.daysInMonth - 1}`}
+                onChange={(day) =>
+                  updateMonthlyProfile((prev) => ({
+                    ...prev,
+                    currentDayOfMonth: day,
+                  }))
+                }
+              />
+            </div>
+
+            {/* Collapsible Priority Weight Controls */}
+            <div
+              className="pt-3 border-t"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <button
+                type="button"
+                onClick={() => setShowPriorities((v) => !v)}
+                className="w-full flex items-center justify-between text-[13px] font-semibold py-1 focus-visible:outline-2 focus-visible:outline-[var(--good)] rounded-lg"
+                style={{ color: "var(--text)" }}
+              >
+                <span>Tune category priorities (1–5)</span>
+                {showPriorities ? (
+                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+
+              {showPriorities && (
+                <div className="mt-3 space-y-3">
+                  {monthlyProfile.categories.map((cat) => (
+                    <div
+                      key={cat.id}
+                      className="flex items-center justify-between gap-3 text-[13px]"
+                    >
+                      <span style={{ color: "var(--text-muted)" }}>
+                        {cat.name}
+                      </span>
+                      <div className="inline-flex items-center gap-1">
+                        {([1, 2, 3, 4, 5] as const).map((w) => {
+                          const active = cat.priorityWeight === w;
+                          return (
+                            <button
+                              key={w}
+                              type="button"
+                              onClick={() =>
+                                updateCategoryWeight(
+                                  cat.id,
+                                  w as BudgetCategory["priorityWeight"]
+                                )
+                              }
+                              className="w-7 h-7 rounded-full text-[12px] font-semibold tabular-nums border transition-colors"
+                              style={
+                                active
+                                  ? {
+                                      background: "var(--good)",
+                                      color: "var(--surface)",
+                                      borderColor: "var(--good)",
+                                    }
+                                  : {
+                                      background: "var(--surface-subtle)",
+                                      color: "var(--text-muted)",
+                                      borderColor: "var(--border)",
+                                    }
+                              }
+                            >
+                              {w}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <BuySimulator
+            currency={currency}
+            remainingDisposable={result.remainingDisposable}
+            remainingDays={result.remainingDays}
+          />
+        </div>
+
+        {/* Right Visualizations (7 cols) */}
+        <div className="lg:col-span-7 space-y-5">
+          <BurnPaceChart result={result} />
+
+          {/* Priority-Weighted Allocation Breakdown */}
+          <div className="w-card p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold">
+                Where your remaining cash goes
+              </h2>
+              <span
+                className="text-[13px]"
+                style={{ color: "var(--text-muted)" }}
+              >
+                Balanced to your priorities
+              </span>
+            </div>
+
+            <div className="space-y-3.5">
+              {result.allocations.map((item, idx) => (
+                <div key={item.id}>
+                  <div className="flex justify-between mb-1.5 text-[13px]">
+                    <span>{item.name}</span>
+                    <span className="tabular-nums font-semibold">
+                      {formatCurrency(item.allocated, currency, {
+                        forceWhole: true,
+                      })}{" "}
+                      <span style={{ color: "var(--text-muted)" }}>
+                        ({item.percentage}%)
+                      </span>
+                    </span>
+                  </div>
+                  <div
+                    className="w-full h-2.5 rounded-full overflow-hidden"
+                    style={{ background: "var(--border)" }}
+                  >
+                    <div
+                      className="h-full rounded-full transition-all duration-200"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, item.percentage))}%`,
+                        background:
+                          ALLOCATION_COLORS[idx % ALLOCATION_COLORS.length],
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

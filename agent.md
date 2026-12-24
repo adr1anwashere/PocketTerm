@@ -89,7 +89,7 @@ Development is strictly split into **Phases 0 through 5** (defined in `blueprint
    - `npm test` (100% Vitest pass rate)
    - `npm run build` (clean Next.js production build)
 4. **Update progress** clearly at the end of each phase with what was built, verified, and what comes next.
-5. **Phase Documentation Artifact:** After completing every phase, generate a progress report named `DOCUMENTATION-Phase <N>.md` in the workspace root containing everything built, architectural decisions, verification results, and next steps.
+5. **Phase Documentation Artifact:** After completing every phase, generate a progress report named `docs/DOCUMENTATION-Phase <N>.md` containing everything built, architectural decisions, verification results, and next steps.
 
 ---
 
