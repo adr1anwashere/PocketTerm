@@ -1,0 +1,9 @@
+<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .p{fill:#1F5C3A}.d{stroke:#F8F4EC;fill:none}.c{fill:#F8F4EC}
+    @media (prefers-color-scheme: dark){.p{fill:#5BB383}.d{stroke:#17140F}.c{fill:#17140F}}
+  </style>
+  <path class="p" d="M3 5 H29 V19 Q29 29 19 29 H13 Q3 29 3 19 Z"/>
+  <polyline class="d" points="8,13 14,17 18,16 24,22" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="c" cx="24" cy="22" r="2.2"/>
+</svg>

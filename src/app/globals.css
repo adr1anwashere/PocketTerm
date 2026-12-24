@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   PocketTerm — Warm Finance Design Tokens (Light & Warm Dark)
+   No pure white, pure black, or cool gray anywhere in this theme.
+   ============================================================================ */
+:root {
+  --bg: #F8F4EC;
+  --surface: #FFFDF8;
+  --surface-subtle: #F2ECE0;
+  --border: #E8E1D3;
+  --text: #1F1A14;
+  --text-muted: #6A6256;
+  --good: #1F5C3A;
+  --good-tint: #EEF3E6;
+  --caution: #C98A1B;
+  --caution-tint: #FBF1DC;
+  --caution-text: #855609;
+  --risk: #B5502F;
+  --risk-tint: #F9EAE3;
+  --risk-text: #943A1D;
+  --radius: 22px;
+  --shadow: 0 2px 12px rgba(60, 40, 20, 0.08);
+  --thumb-shadow: 0 2px 6px rgba(60, 40, 20, 0.24);
+  --logo-fill: #1F5C3A;
+  --logo-detail: #F8F4EC;
+}
+
+.dark {
+  --bg: #17140F;
+  --surface: #201C15;
+  --surface-subtle: #2A241B;
+  --border: #3B3327;
+  --text: #F3EEE4;
+  --text-muted: #B8AC99;
+  --good: #5BB383;
+  --good-tint: #1B2920;
+  --caution: #E5A93B;
+  --caution-tint: #2D2313;
+  --caution-text: #F2C464;
+  --risk: #E07A57;
+  --risk-tint: #331D16;
+  --risk-text: #F39B7E;
+  --radius: 22px;
+  --shadow: 0 2px 14px rgba(10, 7, 3, 0.45);
+  --thumb-shadow: 0 2px 6px rgba(10, 7, 3, 0.55);
+  --logo-fill: #5BB383;
+  --logo-detail: #17140F;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  body {
+    font-family: var(--font-dm-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    background-image:
+      radial-gradient(62% 52% at 88% 10%, rgba(31, 92, 58, 0.075) 0%, rgba(31, 92, 58, 0) 70%),
+      radial-gradient(55% 48% at 10% 88%, rgba(201, 138, 27, 0.065) 0%, rgba(201, 138, 27, 0) 72%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(60% 50% at 88% 10%, rgba(91, 179, 131, 0.09) 0%, rgba(91, 179, 131, 0) 70%),
+      radial-gradient(55% 48% at 10% 88%, rgba(229, 169, 59, 0.065) 0%, rgba(229, 169, 59, 0) 72%);
+  }
+}
+
+.font-display {
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.w-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.w-hero-card {
+  background: var(--good-tint);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease;
+}
+
+.w-status-transition {
+  transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease;
+}
+
+/* Landing Hero Scoped 24px Warm Notebook Grid with Edge & Text-Column Mask */
+.landing-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.landing-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.landing-hero::before {
+  content: "";
+  position: absolute;
+  inset: -16px -24px -12px -24px;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(106, 98, 86, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(106, 98, 86, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image:
+    linear-gradient(to bottom, black 55%, transparent 100%),
+    radial-gradient(ellipse 62% 82% at 74% 46%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.72) 44%, rgba(0, 0, 0, 0.16) 72%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, black 55%, transparent 100%),
+    radial-gradient(ellipse 62% 82% at 74% 46%, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.72) 44%, rgba(0, 0, 0, 0.16) 72%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.dark .landing-hero::before {
+  background-image:
+    linear-gradient(to right, rgba(184, 172, 153, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(184, 172, 153, 0.07) 1px, transparent 1px);
+}
+
+/* PocketTerm Brand Lockup & Subtle Stitch Hover */
+.pt-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px;
+  border-radius: 10px;
+  --pt-stitch-offset: 0;
+}
+
+.pt-lockup:focus-visible {
+  outline: 2px solid var(--good);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pt-stitch {
+    stroke-dashoffset: var(--pt-stitch-offset);
+    transition: stroke-dashoffset 600ms ease;
+  }
+
+  .pt-lockup:hover,
+  .pt-lockup:focus-visible {
+    --pt-stitch-offset: -7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w-hero-card,
+  .w-status-transition {
+    transition: none !important;
+  }
+}
