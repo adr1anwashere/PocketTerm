@@ -20,6 +20,7 @@ import {
 import { WarmSlider } from "@/components/shared/WarmSlider";
 import { BurnPaceChart } from "@/components/optimizer/BurnPaceChart";
 import { BuySimulator } from "@/components/optimizer/BuySimulator";
+import { MathExplainer } from "@/components/shared/MathExplainer";
 
 const ALLOCATION_COLORS = [
   "var(--good)",
@@ -434,6 +435,27 @@ export function OptimizerWorkbench() {
           </div>
         </div>
       </section>
+
+      <MathExplainer
+        title="How is this calculated? (Deterministic Optimizer Engine)"
+        items={[
+          {
+            label: "Dynamic Daily Safe-to-Spend",
+            explanation:
+              "Subtracts fixed obligations, upcoming academic spikes, and logged Weeks 1–2 spending from monthly income, then divides by remaining days in the month so overspending early automatically rebalances Weeks 3–4.",
+          },
+          {
+            label: "Floor-First Priority Solver",
+            explanation:
+              "Protects every category's minimum essentials floor first (scaling floors proportionally if cash is tight), then allocates remaining surplus proportionally to your 1–5 priority weights.",
+          },
+          {
+            label: "Currency-Invariant Status",
+            explanation:
+              "Status thresholds (On track, Tightening, Cash may run out) and purchase verdicts are evaluated in normalized USD-equivalent daily room and pace-days so behavior stays consistent across USD, SGD, EUR, and IDR.",
+          },
+        ]}
+      />
     </div>
   );
 }

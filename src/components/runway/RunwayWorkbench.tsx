@@ -15,6 +15,7 @@ import {
 } from "@/components/shared/StatusBadge";
 import { WarmSlider } from "@/components/shared/WarmSlider";
 import { SemesterRunwayChart } from "@/components/runway/SemesterRunwayChart";
+import { MathExplainer } from "@/components/shared/MathExplainer";
 
 export function RunwayWorkbench() {
   const {
@@ -358,6 +359,27 @@ export function RunwayWorkbench() {
           </div>
         </div>
       </section>
+
+      <MathExplainer
+        title="How is this calculated? (16-Week Lumpy Runway & Sinking-Fund Solver)"
+        items={[
+          {
+            label: "Academic-Calendar Cash Flow",
+            explanation:
+              "Simulates 16 weekly steps where monthly allowance & sinking-fund deposits arrive every 4 weeks (W1, W5, W9, W13), weekly campus pay offsets living burn, and active tuition/aid events hit on their exact week.",
+          },
+          {
+            label: "Crunch-Week Detection",
+            explanation:
+              "Flags every week where projected balance dips below zero before it happens—catching mid-semester tuition installment cliffs that standard monthly budgets miss.",
+          },
+          {
+            label: "Exact Sinking-Fund Fix",
+            explanation:
+              "Takes the maximum of ceil(|deficit_w| / depositsUpTo(w)) across all negative weeks so applying the recommended monthly reserve is mathematically guaranteed to clear every crunch week.",
+          },
+        ]}
+      />
     </div>
   );
 }

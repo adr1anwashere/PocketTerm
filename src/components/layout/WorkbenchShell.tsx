@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RotateCcw } from "lucide-react";
+import { ArrowDownUp, RotateCcw } from "lucide-react";
 import {
   PERSONA_LIST,
   type CurrencyCode,
@@ -12,6 +12,7 @@ import {
 import { usePocketTerm } from "@/store/PocketTermContext";
 import { PocketTermLogo } from "@/components/brand/PocketTermLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { DataPortabilityModal } from "@/components/layout/DataPortabilityModal";
 
 const NAV_TABS = [
   { href: "/app", label: "Allowance Optimizer" },
@@ -24,6 +25,7 @@ const CURRENCIES: CurrencyCode[] = ["USD", "SGD", "EUR", "IDR"];
 export function WorkbenchShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { state, selectPersona, setCurrency, resetToPreset } = usePocketTerm();
+  const [dataModalOpen, setDataModalOpen] = React.useState(false);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -127,6 +129,22 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
 
             <button
               type="button"
+              onClick={() => setDataModalOpen(true)}
+              title="Export or import JSON/CSV"
+              aria-label="Export or import JSON/CSV"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold border transition-colors hover:border-[var(--good)] focus-visible:outline-2 focus-visible:outline-[var(--good)]"
+              style={{
+                background: "var(--surface-subtle)",
+                borderColor: "var(--border)",
+                color: "var(--text)",
+              }}
+            >
+              <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Backup</span>
+            </button>
+
+            <button
+              type="button"
               onClick={resetToPreset}
               title="Reset to persona defaults"
               aria-label="Reset to persona defaults"
@@ -177,6 +195,11 @@ export function WorkbenchShell({ children }: { children: React.ReactNode }) {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {children}
       </main>
+
+      <DataPortabilityModal
+        open={dataModalOpen}
+        onClose={() => setDataModalOpen(false)}
+      />
     </div>
   );
 }

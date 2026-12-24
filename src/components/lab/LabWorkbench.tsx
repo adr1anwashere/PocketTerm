@@ -17,6 +17,7 @@ import {
 } from "@/components/shared/StatusBadge";
 import { WarmSlider } from "@/components/shared/WarmSlider";
 import { MonteCarloFanChart } from "@/components/lab/MonteCarloFanChart";
+import { MathExplainer } from "@/components/shared/MathExplainer";
 
 export function LabWorkbench() {
   const {
@@ -412,6 +413,27 @@ export function LabWorkbench() {
           animationKey={animKey}
         />
       </section>
+
+      <MathExplainer
+        title="How is this calculated? (Compounded Debt & 1,000-Run Monte Carlo)"
+        items={[
+          {
+            label: "4-Year Debt & Interest Avoided",
+            explanation:
+              "Applies the future value of a monthly annuity over 48 months at the package's unsubsidized APR, showing both principal redirected from allowance and compounded interest avoided.",
+          },
+          {
+            label: "Seeded 1,000-Run Simulation",
+            explanation:
+              "Uses a deterministic 32-bit LCG PRNG with Box-Muller Gaussian monthly variance so identical inputs always produce reproducible P10, P25, P50, P75, and P90 trajectories in under 50ms.",
+          },
+          {
+            label: "Calibrated Semester Shocks",
+            explanation:
+              "Each active emergency shock converts its semester probability into an exact per-month trigger probability (1 - (1 - p)^(1/4)) and fires at most once per simulated semester.",
+          },
+        ]}
+      />
     </div>
   );
 }
