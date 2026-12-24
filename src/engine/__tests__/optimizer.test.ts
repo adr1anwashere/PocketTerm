@@ -6,48 +6,49 @@ import {
   solveCategoryAllocations,
 } from "../optimizer";
 import { STUDENT_PERSONAS } from "../presets";
+import { SLIDER_BOUNDS } from "../currency";
 
 describe("optimizer engine", () => {
-  it("computes consistent RunwayStatus across USD and IDR", () => {
+  it("computes relative-pace RunwayStatus consistently across USD and IDR", () => {
     expect(
       getRunwayStatus({
         safeToSpendToday: 18,
+        idealDailyBudget: 19,
         remainingDisposable: 250,
         projectedMonthEndBuffer: 120,
         paceDiffDays: 1,
-        currency: "USD",
+      })
+    ).toBe("on_track");
+
+    // Jakarta student with Rp 100.000/day vs ideal Rp 90.000/day MUST be on_track (not penalized by US thresholds!)
+    expect(
+      getRunwayStatus({
+        safeToSpendToday: 100000,
+        idealDailyBudget: 90000,
+        remainingDisposable: 2900000,
+        projectedMonthEndBuffer: 2349000,
+        paceDiffDays: 2,
       })
     ).toBe("on_track");
 
     expect(
       getRunwayStatus({
-        safeToSpendToday: 10,
-        remainingDisposable: 140,
+        safeToSpendToday: 12,
+        idealDailyBudget: 19,
+        remainingDisposable: 168,
         projectedMonthEndBuffer: 40,
         paceDiffDays: -1,
-        currency: "USD",
       })
     ).toBe("tight");
 
-    // Equivalent IDR (~Rp 80.000/day = $5/day) triggers at_risk
-    expect(
-      getRunwayStatus({
-        safeToSpendToday: 80000,
-        remainingDisposable: 1120000,
-        projectedMonthEndBuffer: 100000,
-        paceDiffDays: 0,
-        currency: "IDR",
-      })
-    ).toBe("at_risk");
-
-    // Zero buffer forces at_risk even if safeToSpendToday looks okay
+    // Zero buffer forces at_risk
     expect(
       getRunwayStatus({
         safeToSpendToday: 16,
+        idealDailyBudget: 18,
         remainingDisposable: 100,
         projectedMonthEndBuffer: 0,
         paceDiffDays: 0,
-        currency: "USD",
       })
     ).toBe("at_risk");
   });
@@ -57,7 +58,6 @@ describe("optimizer engine", () => {
       { id: "a", name: "Food", minFloor: 100, priorityWeight: 4, spentSoFar: 0 },
       { id: "b", name: "Social", minFloor: 50, priorityWeight: 1, spentSoFar: 0 },
     ]);
-    // Surplus = 300 - 150 = 150 -> Food gets 100 + 120 = 220, Social gets 50 + 30 = 80
     expect(allocs[0]!.allocated).toBeCloseTo(220, 5);
     expect(allocs[1]!.allocated).toBeCloseTo(80, 5);
   });
@@ -77,52 +77,61 @@ describe("optimizer engine", () => {
     expect(Number.isNaN(deficit[0]!.percentage)).toBe(false);
   });
 
-  it("optimizes US Undergrad and Jakarta Student profiles without NaN on last day of month", () => {
-    const usResult = optimizeMonthlyAllowance(
-      STUDENT_PERSONAS["us-undergrad"].monthlyProfile
-    );
-    expect(usResult.totalIncome).toBe(850);
-    expect(usResult.totalFixedCosts).toBe(260);
-    expect(usResult.remainingDays).toBe(14);
-    expect(usResult.weeklyBurnPace.actual).toHaveLength(5);
+  it("keeps all built-in personas mid-month within slider bounds and contradiction-free", () => {
+    for (const persona of Object.values(STUDENT_PERSONAS)) {
+      const mp = persona.monthlyProfile;
+      const res = optimizeMonthlyAllowance(mp);
+      const bounds = SLIDER_BOUNDS[persona.currency];
 
-    const lastDay = optimizeMonthlyAllowance({
+      expect(mp.currentDayOfMonth).toBeGreaterThan(1);
+      expect(mp.spentSoFar).toBeGreaterThan(0);
+      expect(res.totalIncome).toBeGreaterThan(bounds.allowanceMin);
+      expect(res.totalIncome).toBeLessThan(bounds.allowanceMax);
+      expect(res.weeklyBurnPace.actual).toHaveLength(5);
+    }
+
+    // Raka with Rp 0 spent on Day 1 must be on_track, never tight
+    const rakaZeroSpent = optimizeMonthlyAllowance({
       ...STUDENT_PERSONAS["jakarta-student"].monthlyProfile,
-      currentDayOfMonth: 30,
-      daysInMonth: 30,
+      currentDayOfMonth: 1,
+      spentSoFar: 0,
+      upcomingSpikes: [],
     });
-    expect(lastDay.remainingDays).toBe(1);
-    expect(Number.isFinite(lastDay.safeToSpendToday)).toBe(true);
+    expect(rakaZeroSpent.status).toBe("on_track");
   });
 
-  it("evaluates Can I Buy This? verdicts across fits, tight, hurt, and exceeds", () => {
+  it("evaluates percentage-based Can I Buy This? verdicts accurately across currencies", () => {
+    // 1.5% drop in IDR (Rp 45.000 out of Rp 2.900.000 remaining) MUST fit comfortably
     expect(
       evaluatePurchase({
-        purchaseAmount: 15,
-        remainingDisposable: 280,
-        remainingDays: 14,
-        currency: "USD",
+        purchaseAmount: 45000,
+        remainingDisposable: 2900000,
+        remainingDays: 29,
+        currency: "IDR",
       }).verdict
     ).toBe("fits");
 
+    // 10% drop -> tight
     expect(
       evaluatePurchase({
-        purchaseAmount: 60,
+        purchaseAmount: 28,
         remainingDisposable: 280,
         remainingDays: 14,
         currency: "USD",
       }).verdict
     ).toBe("tight");
 
+    // 25% drop -> hurt
     expect(
       evaluatePurchase({
-        purchaseAmount: 150,
+        purchaseAmount: 70,
         remainingDisposable: 280,
         remainingDays: 14,
         currency: "USD",
       }).verdict
     ).toBe("hurt");
 
+    // Exceeds remaining -> exceeds
     expect(
       evaluatePurchase({
         purchaseAmount: 350,

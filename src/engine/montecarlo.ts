@@ -116,31 +116,65 @@ export function runMonteCarloSimulation(
 /**
  * Computes 4-year principal + accrued unsubsidized loan interest avoided
  * when a student redirects `monthlySavings` toward tuition/loan reduction.
- * Uses future value of a monthly annuity compounded monthly over 48 months.
+ *
+ * When `maxDebtCap` (e.g., total 4-year loans) is provided, debt avoided is
+ * strictly capped at actual loans so the tool never claims more debt avoided
+ * than exists, and any overflow is reported transparently as `extraCashCushion`.
  */
 export function calculateFourYearDebtAvoided(
   monthlySavings: number,
-  annualApr: number
-): { principalAvoided: number; interestAvoided: number; totalAvoided: number } {
+  annualApr: number,
+  maxDebtCap?: number,
+  unsubsidizedFourYearCap?: number
+): {
+  principalAvoided: number;
+  interestAvoided: number;
+  totalAvoided: number;
+  extraCashCushion: number;
+} {
   const monthly = Math.max(0, monthlySavings);
   const months = 48;
-  const principalAvoided = monthly * months;
+  const rawPrincipal = monthly * months;
 
-  if (monthly === 0 || annualApr <= 0) {
+  const totalDebtCap =
+    maxDebtCap !== undefined ? Math.max(0, maxDebtCap) : rawPrincipal;
+  const principalAvoided = Math.min(rawPrincipal, totalDebtCap);
+  const extraCashCushion = Math.max(0, rawPrincipal - principalAvoided);
+
+  if (principalAvoided === 0 || annualApr <= 0) {
     return {
       principalAvoided,
       interestAvoided: 0,
       totalAvoided: principalAvoided,
+      extraCashCushion,
     };
   }
 
+  // Only the unsubsidized portion accrues interest during enrollment
+  const unsubPrincipal =
+    unsubsidizedFourYearCap !== undefined
+      ? Math.min(principalAvoided, Math.max(0, unsubsidizedFourYearCap))
+      : principalAvoided;
+
+  if (unsubPrincipal === 0) {
+    return {
+      principalAvoided,
+      interestAvoided: 0,
+      totalAvoided: principalAvoided,
+      extraCashCushion,
+    };
+  }
+
+  const effectiveMonthlyForInterest = unsubPrincipal / months;
   const r = annualApr / 12;
-  const futureValue = monthly * ((Math.pow(1 + r, months) - 1) / r);
-  const interestAvoided = Math.max(0, futureValue - principalAvoided);
+  const futureValue =
+    effectiveMonthlyForInterest * ((Math.pow(1 + r, months) - 1) / r);
+  const interestAvoided = Math.max(0, futureValue - unsubPrincipal);
 
   return {
     principalAvoided,
     interestAvoided,
-    totalAvoided: futureValue,
+    totalAvoided: principalAvoided + interestAvoided,
+    extraCashCushion,
   };
 }

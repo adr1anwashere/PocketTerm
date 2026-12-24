@@ -1,4 +1,3 @@
-import { convertToUsd } from "./currency";
 import type {
   BudgetCategory,
   BuyVerdict,
@@ -11,28 +10,42 @@ import type {
 
 /**
  * Single source of truth for Runway Status across Landing Preview & Optimizer.
- * Thresholds are evaluated in USD-equivalent base units so behavior is identical
- * across USD, SGD, EUR, and IDR:
- * - at_risk:  remaining <= 0  OR  projected month-end buffer <= 0
- *             OR  safeToSpendToday < $6/day  OR  behind pace by >= 4 days
- * - tight:    safeToSpendToday < $14/day  OR  behind pace by >= 2 days
- * - on_track: remaining > 0 AND buffer > 0 AND safeToSpendToday >= $14/day AND paceDiffDays > -2
+ *
+ * Thresholds are evaluated RELATIVE to the student's own ideal daily budget
+ * (`dailyPaceRatio = safeToSpendToday / idealDailyBudget`), so local purchasing
+ * power (e.g., Jakarta IDR vs. US USD) never triggers false warnings:
+ * - at_risk:  remainingDisposable <= 0  OR  projectedMonthEndBuffer <= 0
+ *             OR  dailyPaceRatio < 0.45  OR  paceDiffDays <= -4
+ * - tight:    dailyPaceRatio < 0.85  OR  paceDiffDays <= -2
+ * - on_track: remaining > 0 AND buffer > 0 AND dailyPaceRatio >= 0.85 AND paceDiffDays > -2
  */
 export function getRunwayStatus(params: {
   safeToSpendToday: number;
+  idealDailyBudget: number;
   remainingDisposable: number;
   projectedMonthEndBuffer: number;
   paceDiffDays: number;
-  currency: CurrencyCode;
 }): RunwayStatus {
-  const safeUsd = convertToUsd(params.safeToSpendToday, params.currency);
-  const remUsd = convertToUsd(params.remainingDisposable, params.currency);
-  const bufUsd = convertToUsd(params.projectedMonthEndBuffer, params.currency);
+  const {
+    safeToSpendToday,
+    idealDailyBudget,
+    remainingDisposable,
+    projectedMonthEndBuffer,
+    paceDiffDays,
+  } = params;
 
-  if (remUsd <= 0 || bufUsd <= 0 || safeUsd < 6 || params.paceDiffDays <= -4) {
+  const dailyPaceRatio =
+    idealDailyBudget > 0 ? safeToSpendToday / idealDailyBudget : 0;
+
+  if (
+    remainingDisposable <= 0 ||
+    projectedMonthEndBuffer <= 0 ||
+    dailyPaceRatio < 0.45 ||
+    paceDiffDays <= -4
+  ) {
     return "at_risk";
   }
-  if (safeUsd < 14 || params.paceDiffDays <= -2) {
+  if (dailyPaceRatio < 0.85 || paceDiffDays <= -2) {
     return "tight";
   }
   return "on_track";
@@ -63,7 +76,10 @@ export function solveCategoryAllocations(
     }));
   }
 
-  const totalFloors = categories.reduce((sum, c) => sum + Math.max(0, c.minFloor), 0);
+  const totalFloors = categories.reduce(
+    (sum, c) => sum + Math.max(0, c.minFloor),
+    0
+  );
 
   if (totalFloors >= pool && totalFloors > 0) {
     return categories.map((c) => {
@@ -79,7 +95,10 @@ export function solveCategoryAllocations(
   }
 
   const surplus = pool - totalFloors;
-  const totalWeight = categories.reduce((sum, c) => sum + Math.max(1, c.priorityWeight), 0);
+  const totalWeight = categories.reduce(
+    (sum, c) => sum + Math.max(1, c.priorityWeight),
+    0
+  );
 
   return categories.map((c) => {
     const floor = Math.max(0, c.minFloor);
@@ -97,18 +116,24 @@ export function solveCategoryAllocations(
 /**
  * Compute full monthly Allowance & Safe-to-Spend optimization result:
  * - Dynamic daily & weekly safe-to-spend based on remaining days in month
- * - Week 1–4 burn pace curve vs. ideal linear runway
+ * - Day-aware Week 1–4 burn pace curve vs. ideal linear runway
  * - Priority-weighted remaining category allocations
- * - Unified RunwayStatus
+ * - Unified relative-pace RunwayStatus
  */
-export function optimizeMonthlyAllowance(profile: MonthlyProfile): OptimizerResult {
+export function optimizeMonthlyAllowance(
+  profile: MonthlyProfile
+): OptimizerResult {
   const daysInMonth = Math.max(28, Math.min(31, Math.round(profile.daysInMonth)));
-  const currentDay = Math.max(1, Math.min(daysInMonth, Math.round(profile.currentDayOfMonth)));
+  const currentDay = Math.max(
+    1,
+    Math.min(daysInMonth, Math.round(profile.currentDayOfMonth))
+  );
   // Always keep at least 1 remaining day so division by zero is impossible on the last day
   const remainingDays = Math.max(1, daysInMonth - currentDay);
 
   const totalIncome =
-    Math.max(0, profile.monthlyAllowance) + Math.max(0, profile.partTimeMonthlyIncome);
+    Math.max(0, profile.monthlyAllowance) +
+    Math.max(0, profile.partTimeMonthlyIncome);
   const totalFixedCosts = profile.fixedCosts.reduce(
     (sum, item) => sum + Math.max(0, item.amount),
     0
@@ -119,30 +144,34 @@ export function optimizeMonthlyAllowance(profile: MonthlyProfile): OptimizerResu
   );
   const spentSoFar = Math.max(0, profile.spentSoFar);
 
+  const startingDiscretionaryPool = Math.max(0, totalIncome - totalFixedCosts);
   const remainingDisposable =
-    totalIncome - totalFixedCosts - totalUpcomingSpikes - spentSoFar;
+    startingDiscretionaryPool - totalUpcomingSpikes - spentSoFar;
   const safeToSpendToday = remainingDisposable / remainingDays;
   const safeToSpendThisWeek = safeToSpendToday * Math.min(7, remainingDays);
 
-  // Target emergency/buffer reserve equals ~20% of starting discretionary pool (capped cleanly)
-  const startingDiscretionaryPool = Math.max(0, totalIncome - totalFixedCosts);
-  const targetReserve = startingDiscretionaryPool * 0.19;
+  // Target emergency/buffer reserve equals ~15% of starting discretionary pool
+  const targetReserve = startingDiscretionaryPool * 0.15;
   const projectedMonthEndBuffer =
     remainingDisposable < 0
       ? remainingDisposable
       : Math.max(0, remainingDisposable - targetReserve);
 
-  // Week 1–4 Burn Pace trajectory (Start, Wk 1, Wk 2, Wk 3, Wk 4)
-  const startPool = Math.max(1, startingDiscretionaryPool);
-  const w1 = startingDiscretionaryPool - spentSoFar * 0.58;
-  const w2 = startingDiscretionaryPool - spentSoFar;
-  const w3 = w2 - totalUpcomingSpikes * 0.6 - Math.max(0, remainingDisposable) * 0.45;
-  const w4 =
-    remainingDisposable > 0
-      ? remainingDisposable * 0.15
-      : remainingDisposable;
+  // Ideal daily budget over the full month (excluding fixed obligations)
+  const idealDailyBudget = startingDiscretionaryPool / daysInMonth;
 
-  const actual = [startingDiscretionaryPool, w1, w2, w3, w4];
+  // Pace difference in days relative to where the student SHOULD be on `currentDay`
+  const expectedSpendByToday = idealDailyBudget * (currentDay - 1);
+  const paceDiffDays =
+    idealDailyBudget <= 0
+      ? -daysInMonth
+      : Math.round(
+          (expectedSpendByToday - spentSoFar - totalUpcomingSpikes * 0.5) /
+            Math.max(0.01, idealDailyBudget)
+        );
+
+  // Day-aware Week 1–4 Burn Pace trajectory (Start, Wk 1, Wk 2, Wk 3, Wk 4)
+  // Smoothly interpolates logged spending up to `currentDay`, then projects remaining weeks
   const ideal = [
     startingDiscretionaryPool,
     startingDiscretionaryPool * 0.75,
@@ -151,19 +180,35 @@ export function optimizeMonthlyAllowance(profile: MonthlyProfile): OptimizerResu
     0,
   ];
 
-  // Pace difference in days relative to ideal linear burn at the midpoint
-  const idealDailyBurn = startPool / daysInMonth;
-  const paceDiffDays =
-    startingDiscretionaryPool <= 0
-      ? -daysInMonth
-      : Math.round((w2 - ideal[2]!) / Math.max(0.01, idealDailyBurn));
+  const elapsedDays = Math.max(1, currentDay - 1);
+  const loggedDailyRate = spentSoFar / elapsedDays;
+  const projectedDailyRate = Math.max(0, safeToSpendToday);
+
+  const balanceAtDay = (day: number): number => {
+    if (day === 0) return startingDiscretionaryPool;
+    if (day <= currentDay) {
+      return startingDiscretionaryPool - loggedDailyRate * (day - 1);
+    }
+    const atCurrent = startingDiscretionaryPool - spentSoFar;
+    const daysAfter = day - currentDay;
+    const spikeHit = day >= Math.round(daysInMonth * 0.7) ? totalUpcomingSpikes : 0;
+    return atCurrent - spikeHit - projectedDailyRate * daysAfter * 0.85;
+  };
+
+  const actual = [
+    startingDiscretionaryPool,
+    balanceAtDay(Math.round(daysInMonth * 0.25)),
+    balanceAtDay(Math.round(daysInMonth * 0.5)),
+    balanceAtDay(Math.round(daysInMonth * 0.75)),
+    remainingDisposable < 0 ? remainingDisposable : projectedMonthEndBuffer,
+  ];
 
   const status = getRunwayStatus({
     safeToSpendToday,
+    idealDailyBudget,
     remainingDisposable,
     projectedMonthEndBuffer,
     paceDiffDays,
-    currency: profile.currency,
   });
 
   const allocations = solveCategoryAllocations(
@@ -196,16 +241,19 @@ export interface PurchaseEvaluation {
   oldSafePerDay: number;
   newSafePerDay: number;
   dailyDelta: number;
+  cutPercent: number;
   remainingAfterPurchase: number;
 }
 
 /**
- * Evaluate a hypothetical purchase ("Can I buy this?") against the student's current month.
- * Thresholds (USD-equivalent base units):
+ * Evaluate a hypothetical purchase ("Can I buy this?") against the student's remaining cash.
+ *
+ * Thresholds are percentage-based so verdicts are consistent across every currency
+ * and never raise false alarms on tiny purchases (e.g., 1.5% daily drop):
  * - exceeds: purchaseAmount > remainingDisposable
- * - hurt:    newSafePerDay < $6/day  OR  purchase cuts daily room by >= 35%
- * - tight:   newSafePerDay < $14/day OR  purchase cuts daily room by >= 15%
- * - fits:    otherwise
+ * - hurt:    cuts daily room by > 15%  OR  leaves <= 0 daily room
+ * - tight:   cuts daily room by 5%–15%
+ * - fits:    cuts daily room by < 5%
  */
 export function evaluatePurchase(params: {
   purchaseAmount: number;
@@ -219,6 +267,8 @@ export function evaluatePurchase(params: {
   const remainingAfterPurchase = params.remainingDisposable - purchase;
   const newSafePerDay = remainingAfterPurchase / days;
   const dailyDelta = oldSafePerDay - newSafePerDay;
+  const cutRatio = oldSafePerDay > 0 ? dailyDelta / oldSafePerDay : 1;
+  const cutPercent = Math.round(cutRatio * 1000) / 10;
 
   if (purchase > params.remainingDisposable) {
     return {
@@ -226,17 +276,15 @@ export function evaluatePurchase(params: {
       oldSafePerDay,
       newSafePerDay,
       dailyDelta,
+      cutPercent,
       remainingAfterPurchase,
     };
   }
 
-  const newSafeUsd = convertToUsd(newSafePerDay, params.currency);
-  const cutRatio = oldSafePerDay > 0 ? dailyDelta / oldSafePerDay : 1;
-
   let verdict: BuyVerdict = "fits";
-  if (newSafeUsd < 6 || cutRatio >= 0.35) {
+  if (newSafePerDay <= 0 || cutRatio > 0.15) {
     verdict = "hurt";
-  } else if (newSafeUsd < 14 || cutRatio >= 0.15) {
+  } else if (cutRatio >= 0.05) {
     verdict = "tight";
   }
 
@@ -245,6 +293,7 @@ export function evaluatePurchase(params: {
     oldSafePerDay,
     newSafePerDay,
     dailyDelta,
+    cutPercent,
     remainingAfterPurchase,
   };
 }

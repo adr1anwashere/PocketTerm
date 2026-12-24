@@ -4,9 +4,9 @@ import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import {
-  convertFromUsd,
   formatCurrency,
   optimizeMonthlyAllowance,
+  SLIDER_BOUNDS,
   STUDENT_PERSONAS,
   type BudgetCategory,
   type StudentPersona,
@@ -59,18 +59,19 @@ export function OptimizerWorkbench() {
 
   const meta = RUNWAY_STATUS_VISUALS[result.status];
 
-  // Currency-scaled slider ranges
-  const allowMin = convertFromUsd(300, currency);
-  const allowMax = convertFromUsd(1800, currency);
-  const allowStep = convertFromUsd(25, currency);
+  // Currency-calibrated slider ranges so no persona clamps to min
+  const bounds = SLIDER_BOUNDS[currency];
+  const allowMin = bounds.allowanceMin;
+  const allowMax = bounds.allowanceMax;
+  const allowStep = bounds.allowanceStep;
 
-  const spentMin = convertFromUsd(0, currency);
-  const spentMax = convertFromUsd(900, currency);
-  const spentStep = convertFromUsd(10, currency);
+  const spentMin = 0;
+  const spentMax = bounds.spentMax;
+  const spentStep = bounds.spentStep;
 
   const spikeMin = 0;
-  const spikeMax = convertFromUsd(400, currency);
-  const spikeStep = convertFromUsd(10, currency);
+  const spikeMax = bounds.spikeMax;
+  const spikeStep = bounds.spikeStep;
 
   const totalSpike = monthlyProfile.upcomingSpikes.reduce(
     (sum, s) => sum + s.amount,
@@ -450,9 +451,9 @@ export function OptimizerWorkbench() {
               "Protects every category's minimum essentials floor first (scaling floors proportionally if cash is tight), then allocates remaining surplus proportionally to your 1–5 priority weights.",
           },
           {
-            label: "Currency-Invariant Status",
+            label: "Relative-Pace Status & Verdicts",
             explanation:
-              "Status thresholds (On track, Tightening, Cash may run out) and purchase verdicts are evaluated in normalized USD-equivalent daily room and pace-days so behavior stays consistent across USD, SGD, EUR, and IDR.",
+              "Status thresholds (On track, Tightening, Cash may run out) compare your daily safe-to-spend against your own ideal daily budget, and purchase verdicts scale by percentage impact (<5% fits, 5–15% careful, >15% hurts)—consistent across USD, SGD, EUR, and IDR.",
           },
         ]}
       />

@@ -44,13 +44,24 @@ export function LabWorkbench() {
   const saveStep = Math.max(1, convertFromUsd(15, currency));
   const annualSavings = monthlySavingsToTuition * 12;
 
+  const totalFourYearLoans =
+    (aidPackage.subsidizedLoans + aidPackage.unsubsidizedLoans) * 4;
+  const unsubFourYearLoans = aidPackage.unsubsidizedLoans * 4;
+
   const debtAvoided = React.useMemo(
     () =>
       calculateFourYearDebtAvoided(
         monthlySavingsToTuition,
-        aidPackage.unsubsidizedApr
+        aidPackage.unsubsidizedApr,
+        totalFourYearLoans,
+        unsubFourYearLoans
       ),
-    [monthlySavingsToTuition, aidPackage.unsubsidizedApr]
+    [
+      monthlySavingsToTuition,
+      aidPackage.unsubsidizedApr,
+      totalFourYearLoans,
+      unsubFourYearLoans,
+    ]
   );
 
   // Stacked tuition/aid breakdown adjusted by monthly savings redirected from allowance
@@ -172,13 +183,15 @@ export function LabWorkbench() {
                   key={pkg.schoolName}
                   type="button"
                   onClick={() => setAidPackage(pkg)}
-                  className="w-chip px-3 py-1 text-[13px] font-medium"
+                  aria-pressed={active}
+                  className="w-chip px-3.5 py-1.5 text-[13px] font-medium"
                   style={
                     active
                       ? {
-                          background: "var(--good-tint)",
-                          color: "var(--good)",
+                          background: "var(--good)",
+                          color: "var(--surface)",
                           borderColor: "var(--good)",
+                          fontWeight: 600,
                         }
                       : undefined
                   }
@@ -272,25 +285,37 @@ export function LabWorkbench() {
                 className="text-[13px] font-medium"
                 style={{ color: "var(--text-muted)" }}
               >
-                4-Year debt &amp; interest avoided
+                {totalFourYearLoans > 0
+                  ? "4-Year debt & interest avoided"
+                  : "4-Year tuition cash cushion"}
               </div>
               <div
                 className="font-display text-2xl font-semibold mt-0.5"
                 style={{ color: "var(--good)" }}
               >
-                {formatCurrency(debtAvoided.totalAvoided, currency, {
-                  forceWhole: true,
-                })}
+                {formatCurrency(
+                  totalFourYearLoans > 0
+                    ? debtAvoided.totalAvoided
+                    : debtAvoided.extraCashCushion,
+                  currency,
+                  { forceWhole: true }
+                )}
               </div>
               <div
                 className="text-[13px] mt-0.5 tabular-nums"
                 style={{ color: "var(--text-muted)" }}
               >
-                Includes{" "}
-                {formatCurrency(debtAvoided.interestAvoided, currency, {
-                  forceWhole: true,
-                })}{" "}
-                compounded interest saved
+                {debtAvoided.extraCashCushion > 0 && totalFourYearLoans > 0
+                  ? `Caps at full 4-yr loans + ${formatCurrency(
+                      debtAvoided.extraCashCushion,
+                      currency,
+                      { forceWhole: true }
+                    )} extra cash saved`
+                  : `Includes ${formatCurrency(
+                      debtAvoided.interestAvoided,
+                      currency,
+                      { forceWhole: true }
+                    )} compounded interest avoided`}
               </div>
             </div>
             <span
@@ -382,7 +407,9 @@ export function LabWorkbench() {
             </div>
             <div className="flex items-center justify-between gap-2">
               <div className="font-display text-4xl font-semibold">
-                {mcResult.survivalProbability}%
+                {mcResult.survivalProbability >= 100
+                  ? ">99%"
+                  : `${mcResult.survivalProbability}%`}
               </div>
               <span
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold"

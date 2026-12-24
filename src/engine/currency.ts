@@ -76,6 +76,59 @@ export const BUY_DEFAULTS: Record<CurrencyCode, BuySimulatorDefaults> = {
   },
 };
 
+export interface SliderBounds {
+  allowanceMin: number;
+  allowanceMax: number;
+  allowanceStep: number;
+  spentMax: number;
+  spentStep: number;
+  spikeMax: number;
+  spikeStep: number;
+}
+
+/**
+ * Realistic local-currency slider bounds so no persona's default value
+ * ever clamps to a slider minimum (e.g., Jakarta student IDR 4.5M income).
+ */
+export const SLIDER_BOUNDS: Record<CurrencyCode, SliderBounds> = {
+  USD: {
+    allowanceMin: 250,
+    allowanceMax: 1800,
+    allowanceStep: 25,
+    spentMax: 900,
+    spentStep: 10,
+    spikeMax: 400,
+    spikeStep: 10,
+  },
+  SGD: {
+    allowanceMin: 400,
+    allowanceMax: 2500,
+    allowanceStep: 25,
+    spentMax: 1200,
+    spentStep: 15,
+    spikeMax: 550,
+    spikeStep: 15,
+  },
+  EUR: {
+    allowanceMin: 250,
+    allowanceMax: 1800,
+    allowanceStep: 25,
+    spentMax: 900,
+    spentStep: 10,
+    spikeMax: 400,
+    spikeStep: 10,
+  },
+  IDR: {
+    allowanceMin: 1500000,
+    allowanceMax: 12000000,
+    allowanceStep: 100000,
+    spentMax: 6000000,
+    spentStep: 50000,
+    spikeMax: 3000000,
+    spikeStep: 50000,
+  },
+};
+
 /**
  * Format an amount already denominated in `currency`.
  * IDR always renders with 0 decimal places; large totals (>= 1,000) omit cents by default.

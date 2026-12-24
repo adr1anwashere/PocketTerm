@@ -14,7 +14,7 @@ import {
   type StudentPersona,
 } from "@/engine";
 
-const STORAGE_KEY = "pocketterm_state_v1";
+const STORAGE_KEY = "pocketterm_state_v2";
 
 export interface PocketTermState {
   personaId: StudentPersona["id"];
